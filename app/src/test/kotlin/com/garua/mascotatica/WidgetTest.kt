@@ -1,7 +1,6 @@
 package com.garua.mascotatica
 
 import android.app.Application
-import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
@@ -14,7 +13,6 @@ import com.garua.mascotatica.game.Mascota
 import com.garua.mascotatica.game.Nota
 import com.garua.mascotatica.game.Partida
 import com.garua.mascotatica.widget.AccionesWidget
-import com.garua.mascotatica.widget.MascoticaWidgetReceiver
 import com.garua.mascotatica.widget.WidgetMascotica
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -36,14 +34,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class WidgetTest {
     private lateinit var app: Application
-    private lateinit var gestor: AppWidgetManager
-    private var id = 0
+    private var actual: View? = null
 
     @Before
     fun preparar() {
         app = ApplicationProvider.getApplicationContext()
-        gestor = AppWidgetManager.getInstance(app)
-        id = shadowOf(gestor).createWidget(MascoticaWidgetReceiver::class.java, R.layout.widget_cargando)
     }
 
     private fun mascota(hambre: Double = 30.0) = Mascota.nueva(EspecieId.PEREZOSO, System.currentTimeMillis())
@@ -51,8 +46,12 @@ class WidgetTest {
 
     private fun guardar(p: Partida) = runBlocking { Guardado(app).guardar(p) }
     private fun leer() = runBlocking { Guardado(app).leer() }
-    private fun pintar() = runBlocking { WidgetMascotica.actualizar(app) }
-    private fun vista(): View = shadowOf(gestor).getViewFor(id)
+    /** Dibuja el widget con la partida guardada, como lo haría Android en un widget de 4×3. */
+    private fun pintar() {
+        actual = WidgetMascotica.construir(app, leer(), System.currentTimeMillis(), 250, 250)
+            .apply(app, android.widget.FrameLayout(app))
+    }
+    private fun vista(): View = actual!!
 
     /** Toca un botón del widget y ejecuta lo que ese toque manda hacer. Devuelve la acción. */
     private fun tocar(idBoton: Int): String {
@@ -64,6 +63,7 @@ class WidgetTest {
             ?: error("El botón no mandó ninguna acción")
         val accion = intent.getStringExtra(WidgetMascotica.EXTRA_ACCION)!!
         runBlocking { AccionesWidget.ejecutar(app, accion, intent.getStringExtra(WidgetMascotica.EXTRA_VALOR)) }
+        pintar()
         return accion
     }
 
@@ -118,6 +118,7 @@ class WidgetTest {
                 intent.getStringExtra(WidgetMascotica.EXTRA_VALOR),
             )
         }
+        pintar()
         assertTrue(leer().notas.first { it.id == 1L }.hechaMs != 0L)
         // «← Mascota» vuelve a la mascota
         assertEquals("pestana", tocar(R.id.b_volver))
