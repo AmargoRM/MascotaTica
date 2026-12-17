@@ -20,7 +20,9 @@ class ModeloPrincipal(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            cambiar { Juego.avanzar(guardado.leer(), ahora()) }
+            val leida = Juego.avanzar(guardado.leer(), ahora())
+            _partida.value = leida
+            guardado.guardar(leida)
         }
     }
 
