@@ -242,6 +242,27 @@ object Frases {
         "{n}, {p} pasos, ¡qué máquina!",
     )
 
+    // ---- Notas ----
+
+    val notaNueva = listOf(
+        "Anotado, {n}. Después no diga que se le olvidó",
+        "¡Otra nota! Usted sí que tiene oficio, {n}",
+        "Eso queda apuntado, mae",
+    )
+    val notaHecha = listOf(
+        "¡Una menos, {n}! Qué máquina",
+        "¡Eso! Tachado y listo, {n}",
+        "Vea qué productivo, {n}",
+    )
+    val notasVacias = listOf(
+        "Nada pendiente, {n}. Qué paz",
+        "Sin notas. ¿Será que se le olvidó algo?",
+    )
+    val notasPendientes = listOf(
+        "Tiene {k} pendiente(s), {n}. No se haga el loco",
+        "{k} cosa(s) por hacer, {n}. Yo no las hago por usted",
+    )
+
     // ---- Nombres y muerte ----
 
     const val PEDIR_DUENO = "Diay, ¿y usted cómo se llama?"

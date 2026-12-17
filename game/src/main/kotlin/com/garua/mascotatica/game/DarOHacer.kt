@@ -113,7 +113,7 @@ object DarOHacer {
             m = m.con(Barra.HAMBRE, m.hambre + h).con(Barra.FELICIDAD, m.felicidad + f).con(Barra.LIMPIEZA, m.limpieza + l)
             val x = if (escrito.length <= MAX_LARGO_X) escrito else "eso"
             val lista = frases.getValue(categoria)
-            dicha = Juego.rellenar(Juego.elegir(lista, ahoraMs, 3), e, avanzada.dueno, m.nombre, x = x)
+            dicha = Juego.rellenar(Juego.elegirAlAzar(lista, ahoraMs), e, avanzada.dueno, m.nombre, x = x)
         }
         return avanzada.copy(mascota = Juego.conReaccion(m, prefijo + dicha, ahoraMs))
     }

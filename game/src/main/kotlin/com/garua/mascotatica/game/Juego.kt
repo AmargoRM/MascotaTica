@@ -31,6 +31,8 @@ data class Mascota(
     val murioMs: Long,
     /** Número del antojo (turno de 3 horas) que ya se le cumplió; -1 si ninguno. */
     val antojoCumplido: Long = -1L,
+    /** Lo que cambió en la última acción, por ejemplo «🍛 +35  🚿 -3». Se ve junto a la reacción. */
+    val cambio: String? = null,
 ) {
     fun valor(b: Barra): Double = when (b) {
         Barra.HAMBRE -> hambre
@@ -95,6 +97,7 @@ data class Partida(
     val antojosDia: Long = -1L,
     val pasos: Pasos = Pasos(),
     val ultimaSacudidaMs: Long = 0L,
+    val actividades: ActividadesDia = ActividadesDia(),
 )
 
 /** Un pendiente. hechaMs = 0 mientras no esté hecho; si no, la hora en que se marcó. */
@@ -248,8 +251,40 @@ object Juego {
         .replace("{f}", nombreMascota ?: "Sin nombre")
 
     internal fun elegir(lista: List<String>, ahoraMs: Long, semilla: Int): String {
-        val hora = (ahoraMs / HORA_MS).toInt()
-        return lista[Math.floorMod(hora + semilla * 7 + lista.size, lista.size)]
+        // La frase cambia cada media hora (cuando corre la tarea periódica).
+        val turno = (ahoraMs / PASO_MS).toInt()
+        return lista[Math.floorMod(turno + semilla * 7 + lista.size, lista.size)]
+    }
+
+    /** Para reacciones: una frase distinta cada vez que se toca. */
+    internal fun elegirAlAzar(lista: List<String>, ahoraMs: Long): String =
+        lista[Math.floorMod((ahoraMs / 1000).toInt(), lista.size)]
+
+    fun reaccionActiva(m: Mascota, ahoraMs: Long): Boolean =
+        m.reaccion != null && ahoraMs - m.reaccionMs < REACCION_MS
+
+    /** La cara que se dibuja: justo después de una acción buena, la mascota se ve contenta. */
+    fun estadoVisual(m: Mascota, ahoraMs: Long): Estado {
+        val e = estado(m, ahoraMs)
+        return if (reaccionActiva(m, ahoraMs) && (e == Estado.HAMBRE || e == Estado.ABURRIDO || e == Estado.SUCIO)) Estado.FELIZ else e
+    }
+
+    /** Anota en la mascota lo que cambió entre [antes] y [despues], para mostrarlo grande. */
+    fun conResumen(antes: Partida, despues: Partida): Partida {
+        val a = antes.mascota ?: return despues
+        val d = despues.mascota ?: return despues
+        if (d.muerta || a.especie != d.especie) return despues
+        val e = Especies.de(d.especie)
+        fun parte(emoji: String, x: Double, y: Double): String? {
+            val delta = Math.round(y - x).toInt()
+            return if (delta == 0) null else "$emoji ${if (delta > 0) "+" else ""}$delta"
+        }
+        val texto = listOfNotNull(
+            parte(e.comida.emoji, a.hambre, d.hambre),
+            parte(e.felicidad.emoji, a.felicidad, d.felicidad),
+            parte(e.limpieza.emoji, a.limpieza, d.limpieza),
+        ).joinToString("   ")
+        return despues.copy(mascota = d.copy(cambio = texto.ifEmpty { null }))
     }
 
     /**
@@ -304,7 +339,7 @@ object Juego {
     }
 
     internal fun conReaccion(m: Mascota, texto: String, ahoraMs: Long) =
-        m.copy(reaccion = texto, reaccionMs = ahoraMs)
+        m.copy(reaccion = texto, reaccionMs = ahoraMs, cambio = null)
 
     /**
      * Botón de cuidado de comida, felicidad o limpieza.
@@ -328,7 +363,7 @@ object Juego {
                 Barra.LIMPIEZA -> Barra.FELICIDAD
             }
             m = m.con(castigada, m.valor(castigada) - 5)
-            texto = elegir(Frases.deMas(barra), semilla * HORA_MS, 0)
+            texto = elegirAlAzar(Frases.deMas(barra), ahoraMs)
         } else {
             m = m.con(barra, m.valor(barra) + 35)
             if (barra == Barra.FELICIDAD) {
@@ -360,6 +395,39 @@ object Juego {
         val t = rellenar(re.dormir, e, avanzada.dueno, m.nombre)
         val dormida = m.copy(duermeHastaMs = finDelSueño(e, ahoraMs, zona))
         return avanzada.copy(mascota = conReaccion(dormida, t, ahoraMs))
+    }
+
+    // ---------- Notas con comentario de la mascota ----------
+
+    fun notaAgregada(p: Partida, texto: String, ahoraMs: Long): Partida {
+        val alDia = avanzar(p, ahoraMs)
+        val conNota = Notas.agregar(alDia, texto)
+        if (conNota.notas.size == alDia.notas.size) return conNota
+        val m = conNota.mascota?.takeIf { !it.muerta } ?: return conNota
+        val t = rellenar(elegirAlAzar(Frases.notaNueva, ahoraMs), Especies.de(m.especie), conNota.dueno, m.nombre)
+        return conNota.copy(mascota = conReaccion(m, t, ahoraMs))
+    }
+
+    /** Marca o desmarca una nota; si queda hecha, la mascota lo celebra. */
+    fun notaAlternada(p: Partida, id: Long, ahoraMs: Long): Partida {
+        val alDia = avanzar(p, ahoraMs)
+        val antes = alDia.notas.firstOrNull { it.id == id } ?: return alDia
+        val nueva = Notas.alternar(alDia, id, ahoraMs)
+        val m = nueva.mascota?.takeIf { !it.muerta } ?: return nueva
+        if (antes.hechaMs != 0L) return nueva
+        val t = rellenar(elegirAlAzar(Frases.notaHecha, ahoraMs), Especies.de(m.especie), nueva.dueno, m.nombre)
+        return nueva.copy(mascota = conReaccion(m, t, ahoraMs))
+    }
+
+    /** Lo que dice la mascota en la pestaña de notas. */
+    fun fraseDeNotas(p: Partida, ahoraMs: Long): String {
+        val m = p.mascota?.takeIf { !it.muerta } ?: return ""
+        val e = Especies.de(m.especie)
+        if (reaccionActiva(m, ahoraMs)) return m.reaccion!!
+        val pendientes = p.notas.count { it.hechaMs == 0L }
+        val plantilla = if (pendientes == 0) elegir(Frases.notasVacias, ahoraMs, 0)
+        else elegir(Frases.notasPendientes, ahoraMs, 0).replace("{k}", pendientes.toString())
+        return rellenar(plantilla, e, p.dueno, m.nombre)
     }
 
     // ---------- Selección de mascota ----------
