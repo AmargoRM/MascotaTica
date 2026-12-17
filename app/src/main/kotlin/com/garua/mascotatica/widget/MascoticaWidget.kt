@@ -108,7 +108,7 @@ private fun Raiz(partida: Partida, ahora: Long) {
     val mediano = tam.width >= 200.dp
     Box(
         GlanceModifier.fillMaxSize().background(FONDO).cornerRadius(18.dp).padding(8.dp)
-            .clickable(actionStartActivity<MainActivity>()),
+            .clickable(actionStartActivity(MainActivity::class.java)),
     ) {
         val m = partida.mascota
         when {
@@ -228,7 +228,7 @@ private fun Viva(partida: Partida, ahora: Long, tamano: Tamano) {
                     )
                     Box(
                         GlanceModifier.size(26.dp).cornerRadius(13.dp).background(if (falta) ACENTO else CAJA)
-                            .clickable(actionStartActivity<MainActivity>()),
+                            .clickable(actionStartActivity(MainActivity::class.java)),
                         contentAlignment = Alignment.Center,
                     ) { Text("✏️", style = estilo(12f)) }
                 }
