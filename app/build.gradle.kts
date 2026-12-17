@@ -1,0 +1,66 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// El número de versión sube solo con cada compilación de GitHub Actions.
+val numeroDeCompilacion = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+
+android {
+    namespace = "com.garua.mascotatica"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.garua.mascotatica"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = numeroDeCompilacion
+        versionName = "0.1.$numeroDeCompilacion"
+    }
+
+    // La llave de firma viene de los secrets de GitHub, nunca del código.
+    val rutaLlave = System.getenv("KEYSTORE_PATH")
+    if (rutaLlave != null && file(rutaLlave).exists()) {
+        signingConfigs {
+            create("compartir") {
+                storeFile = file(rutaLlave)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("compartir")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
+    buildFeatures { compose = true }
+}
+
+dependencies {
+    implementation(project(":game"))
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+}

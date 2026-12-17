@@ -1,0 +1,96 @@
+package com.garua.mascotatica.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.garua.mascotatica.game.EspecieId
+import com.garua.mascotatica.game.Mascota
+import com.garua.mascotatica.game.Partida
+import com.garua.mascotatica.game.Tumba
+import kotlinx.coroutines.flow.first
+import org.json.JSONArray
+import org.json.JSONObject
+
+private val Context.almacen by preferencesDataStore(name = "mascotica")
+private val LLAVE = stringPreferencesKey("partida")
+
+/** Guarda y lee la partida completa como texto JSON dentro de DataStore. */
+class Guardado(private val contexto: Context) {
+
+    suspend fun leer(): Partida {
+        val texto = contexto.almacen.data.first()[LLAVE] ?: return Partida()
+        return try {
+            deJson(JSONObject(texto))
+        } catch (e: Exception) {
+            Partida()
+        }
+    }
+
+    suspend fun guardar(p: Partida) {
+        contexto.almacen.edit { it[LLAVE] = aJson(p).toString() }
+    }
+
+    companion object {
+        fun aJson(p: Partida): JSONObject = JSONObject().apply {
+            put("dueno", p.dueno ?: JSONObject.NULL)
+            put("ultimaMuerta", p.ultimaMuerta?.name ?: JSONObject.NULL)
+            put("cementerio", JSONArray().apply {
+                p.cementerio.forEach {
+                    put(JSONObject().put("nombre", it.nombre).put("especie", it.especie.name).put("dias", it.dias))
+                }
+            })
+            p.mascota?.let { m ->
+                put("mascota", JSONObject().apply {
+                    put("especie", m.especie.name)
+                    put("nombre", m.nombre ?: JSONObject.NULL)
+                    put("cambios", m.cambiosDeNombre)
+                    put("hambre", m.hambre)
+                    put("felicidad", m.felicidad)
+                    put("limpieza", m.limpieza)
+                    put("ultima", m.ultimaActualizacionMs)
+                    put("nacio", m.nacioMs)
+                    put("duermeHasta", m.duermeHastaMs)
+                    put("reaccion", m.reaccion ?: JSONObject.NULL)
+                    put("reaccionMs", m.reaccionMs)
+                    put("muerta", m.muerta)
+                    put("murio", m.murioMs)
+                })
+            }
+        }
+
+        private fun JSONObject.texto(k: String): String? = if (isNull(k)) null else getString(k)
+
+        fun deJson(o: JSONObject): Partida {
+            val tumbas = o.optJSONArray("cementerio")?.let { a ->
+                (0 until a.length()).map {
+                    val t = a.getJSONObject(it)
+                    Tumba(t.getString("nombre"), EspecieId.valueOf(t.getString("especie")), t.getInt("dias"))
+                }
+            } ?: emptyList()
+            val mascota = o.optJSONObject("mascota")?.let { m ->
+                Mascota(
+                    especie = EspecieId.valueOf(m.getString("especie")),
+                    nombre = m.texto("nombre"),
+                    cambiosDeNombre = m.getInt("cambios"),
+                    hambre = m.getDouble("hambre"),
+                    felicidad = m.getDouble("felicidad"),
+                    limpieza = m.getDouble("limpieza"),
+                    ultimaActualizacionMs = m.getLong("ultima"),
+                    nacioMs = m.getLong("nacio"),
+                    duermeHastaMs = m.getLong("duermeHasta"),
+                    reaccion = m.texto("reaccion"),
+                    reaccionMs = m.getLong("reaccionMs"),
+                    muerta = m.getBoolean("muerta"),
+                    murioMs = m.getLong("murio"),
+                )
+            }
+            return Partida(
+                dueno = o.texto("dueno"),
+                mascota = mascota,
+                cementerio = tumbas,
+                ultimaMuerta = o.texto("ultimaMuerta")?.let { EspecieId.valueOf(it) },
+            )
+        }
+    }
+}
