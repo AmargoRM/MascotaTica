@@ -41,6 +41,9 @@ class ModeloPrincipal(private val app: Application) : AndroidViewModel(app) {
     fun cuidar(b: Barra) = cambiar { Juego.cuidar(it, b, ahora()) }
     fun dormir() = cambiar { Juego.dormir(it, ahora()) }
     fun otraMascota() = cambiar { Juego.otraMascota(it) }
+    fun muerteVista() = cambiar { Juego.muerteVista(Juego.avanzar(it, ahora())) }
+    fun permisoPedido() = cambiar { Juego.permisoPedido(it) }
+    fun guardarAjustes(desde: Int, hasta: Int) = cambiar { Juego.guardarAjustes(it, desde, hasta) }
 
     /** Devuelve null si salió bien, o el mensaje de error para mostrar. */
     fun guardarNombres(dueno: String, mascota: String): String? {

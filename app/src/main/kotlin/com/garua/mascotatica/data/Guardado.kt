@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.garua.mascotatica.game.Ajustes
 import com.garua.mascotatica.game.EspecieId
 import com.garua.mascotatica.game.Mascota
 import com.garua.mascotatica.game.Partida
@@ -51,6 +52,11 @@ class Guardado(private val contexto: Context) {
         fun aJson(p: Partida): JSONObject = JSONObject().apply {
             put("dueno", p.dueno ?: JSONObject.NULL)
             put("ultimaMuerta", p.ultimaMuerta?.name ?: JSONObject.NULL)
+            put("sinAvisosDesde", p.ajustes.sinAvisosDesde)
+            put("sinAvisosHasta", p.ajustes.sinAvisosHasta)
+            put("permisoPedido", p.ajustes.permisoPedido)
+            put("ultimoAviso", p.ultimoAvisoMs)
+            put("avisarMuerte", p.avisarMuerte)
             put("cementerio", JSONArray().apply {
                 p.cementerio.forEach {
                     put(JSONObject().put("nombre", it.nombre).put("especie", it.especie.name).put("dias", it.dias))
@@ -106,6 +112,13 @@ class Guardado(private val contexto: Context) {
                 mascota = mascota,
                 cementerio = tumbas,
                 ultimaMuerta = o.texto("ultimaMuerta")?.let { EspecieId.valueOf(it) },
+                ajustes = Ajustes(
+                    sinAvisosDesde = o.optInt("sinAvisosDesde", 22),
+                    sinAvisosHasta = o.optInt("sinAvisosHasta", 6),
+                    permisoPedido = o.optBoolean("permisoPedido", false),
+                ),
+                ultimoAvisoMs = o.optLong("ultimoAviso", 0L),
+                avisarMuerte = o.optBoolean("avisarMuerte", false),
             )
         }
     }

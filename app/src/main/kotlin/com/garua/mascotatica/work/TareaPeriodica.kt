@@ -8,14 +8,24 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.garua.mascotatica.data.Guardado
+import com.garua.mascotatica.game.Aviso
+import com.garua.mascotatica.game.Avisos
 import com.garua.mascotatica.game.Juego
 import com.garua.mascotatica.widget.MascoticaWidget
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 /** Cada 30 minutos: recalcula las barras y refresca el widget. */
 class TareaPeriodica(contexto: Context, params: WorkerParameters) : CoroutineWorker(contexto, params) {
     override suspend fun doWork(): Result {
-        Guardado(applicationContext).modificar { Juego.avanzar(it, System.currentTimeMillis()) }
+        val ahora = System.currentTimeMillis()
+        var aviso: Aviso? = null
+        Guardado(applicationContext).modificar { p ->
+            val alDia = Juego.avanzar(p, ahora)
+            aviso = Avisos.decidir(alDia, ahora, ZoneId.systemDefault())
+            aviso?.let { Avisos.registrar(alDia, it, ahora) } ?: alDia
+        }
+        aviso?.let { Notificador.enviar(applicationContext, it) }
         MascoticaWidget().updateAll(applicationContext)
         return Result.success()
     }

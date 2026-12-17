@@ -52,9 +52,7 @@ data class Especie(
     }
 
     /** ¿Esta hora (0 a 23) cae dentro del horario de sueño de la especie? */
-    fun enHorarioDeSueño(hora: Int): Boolean =
-        if (sueñoInicio < sueñoFin) hora in sueñoInicio until sueñoFin
-        else hora >= sueñoInicio || hora < sueñoFin
+    fun enHorarioDeSueño(hora: Int): Boolean = dentroDeHorario(sueñoInicio, sueñoFin, hora)
 }
 
 object Especies {

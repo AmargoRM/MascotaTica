@@ -67,13 +67,31 @@ data class Mascota(
 
 data class Tumba(val nombre: String, val especie: EspecieId, val dias: Int)
 
+/** Horario del dueño en que no se mandan avisos (por defecto de 10 p. m. a 6 a. m.). */
+data class Ajustes(
+    val sinAvisosDesde: Int = 22,
+    val sinAvisosHasta: Int = 6,
+    val permisoPedido: Boolean = false,
+)
+
 data class Partida(
     val dueno: String? = null,
     val mascota: Mascota? = null,
     val cementerio: List<Tumba> = emptyList(),
     /** Especie de la última mascota muerta: el selector no la ofrece. */
     val ultimaMuerta: EspecieId? = null,
+    val ajustes: Ajustes = Ajustes(),
+    val ultimoAvisoMs: Long = 0L,
+    /** Verdadero desde que la mascota muere hasta que se avisa o el dueño ve la lápida. */
+    val avisarMuerte: Boolean = false,
 )
+
+/** ¿Esta hora (0 a 23) está dentro de [desde, hasta)? Sirve para horarios que cruzan la medianoche. */
+fun dentroDeHorario(desde: Int, hasta: Int, hora: Int): Boolean = when {
+    desde == hasta -> false
+    desde < hasta -> hora in desde until hasta
+    else -> hora >= desde || hora < hasta
+}
 
 sealed interface ResultadoNombre {
     data class Bien(val partida: Partida) : ResultadoNombre
@@ -141,7 +159,10 @@ object Juego {
         val s = simular(m, ahoraMs)
         if (!s.muerta) return p.copy(mascota = s)
         val tumba = Tumba(s.nombre ?: "Sin nombre", s.especie, s.diasVividos(ahoraMs))
-        return p.copy(mascota = s, cementerio = p.cementerio + tumba, ultimaMuerta = s.especie)
+        return p.copy(
+            mascota = s, cementerio = p.cementerio + tumba, ultimaMuerta = s.especie,
+            avisarMuerte = true,
+        )
     }
 
     /** Horas que le quedan antes de morir, según la misma simulación. Null si no se va a morir en 2 semanas. */
@@ -319,12 +340,21 @@ object Juego {
     fun elegirMascota(p: Partida, id: EspecieId, ahoraMs: Long): Partida {
         if (p.mascota != null && !p.mascota.muerta) return p
         if (id == p.ultimaMuerta) return p
-        return p.copy(mascota = Mascota.nueva(id, ahoraMs))
+        return p.copy(mascota = Mascota.nueva(id, ahoraMs), avisarMuerte = false)
     }
 
     /** Después de una muerte: borra la mascota muerta y deja elegir otra. */
     fun otraMascota(p: Partida): Partida =
         if (p.mascota?.muerta == true) p.copy(mascota = null) else p
+
+    /** El dueño ya vio la lápida: no hace falta mandarle el aviso de muerte. */
+    fun muerteVista(p: Partida): Partida = if (p.avisarMuerte) p.copy(avisarMuerte = false) else p
+
+    fun guardarAjustes(p: Partida, desde: Int, hasta: Int): Partida =
+        p.copy(ajustes = p.ajustes.copy(sinAvisosDesde = desde.coerceIn(0, 23), sinAvisosHasta = hasta.coerceIn(0, 23)))
+
+    fun permisoPedido(p: Partida): Partida =
+        if (p.ajustes.permisoPedido) p else p.copy(ajustes = p.ajustes.copy(permisoPedido = true))
 
     // ---------- Nombres ----------
 

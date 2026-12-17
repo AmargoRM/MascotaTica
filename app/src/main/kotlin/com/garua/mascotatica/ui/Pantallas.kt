@@ -115,6 +115,7 @@ fun PantallaMascota(
     alCuidar: (Barra) -> Unit,
     alDormir: () -> Unit,
     alEditarNombres: () -> Unit,
+    alAbrirAjustes: () -> Unit,
     alVerCementerio: () -> Unit,
     alElegirOtra: () -> Unit,
 ) {
@@ -142,6 +143,8 @@ fun PantallaMascota(
                 fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
             )
             BotonChico("✏️", if (falta) s.acento else s.caja, onClick = alEditarNombres)
+            Spacer(Modifier.width(8.dp))
+            BotonChico("⚙️", s.caja, onClick = alAbrirAjustes)
             Spacer(Modifier.width(8.dp))
             BotonChico("🪦", s.caja, onClick = alVerCementerio)
         }
@@ -347,4 +350,46 @@ fun DialogoNombres(
         },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Después") } },
     )
+}
+
+// ---------------------------------------------------------------- Ajustes
+
+@Composable
+fun DialogoAjustes(
+    desdeInicial: Int,
+    hastaInicial: Int,
+    alGuardar: (desde: Int, hasta: Int) -> Unit,
+    alCerrar: () -> Unit,
+) {
+    var desde by remember { mutableStateOf(desdeInicial) }
+    var hasta by remember { mutableStateOf(hastaInicial) }
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        title = { Text("Ajustes") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Horario sin avisos: la mascota no manda notificaciones en esas horas.")
+                SelectorDeHora("Desde", desde) { desde = it }
+                SelectorDeHora("Hasta", hasta) { hasta = it }
+                if (desde == hasta) Text("Si las dos horas son iguales, avisa a toda hora.")
+            }
+        },
+        confirmButton = { TextButton(onClick = { alGuardar(desde, hasta); alCerrar() }) { Text("Guardar") } },
+        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
+    )
+}
+
+private fun textoDeHora(h: Int): String {
+    val h12 = if (h % 12 == 0) 12 else h % 12
+    return "$h12 ${if (h < 12) "a. m." else "p. m."}"
+}
+
+@Composable
+private fun SelectorDeHora(titulo: String, hora: Int, alCambiar: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(titulo, modifier = Modifier.width(60.dp))
+        TextButton(onClick = { alCambiar((hora + 23) % 24) }) { Text("−", fontSize = 22.sp) }
+        Text(textoDeHora(hora), fontWeight = FontWeight.Bold, modifier = Modifier.width(72.dp), textAlign = TextAlign.Center)
+        TextButton(onClick = { alCambiar((hora + 1) % 24) }) { Text("+", fontSize = 22.sp) }
+    }
 }
