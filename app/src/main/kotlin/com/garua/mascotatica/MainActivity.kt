@@ -17,6 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.health.connect.client.PermissionController
+import com.garua.mascotatica.pasos.FuentePasos
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +67,21 @@ private fun Raiz(modelo: ModeloPrincipal) {
     var editarNombres by remember { mutableStateOf(false) }
     var preguntado by remember { mutableStateOf(false) }
     var verAjustes by remember { mutableStateOf(false) }
+
+    // Pasos: Health Connect primero; si no se puede, el sensor del teléfono.
+    val contexto = LocalContext.current
+    val permisoActividad = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { modelo.leerPasos() }
+    val pedirSensor = {
+        if (Build.VERSION.SDK_INT >= 29) permisoActividad.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+        else modelo.leerPasos()
+    }
+    val permisoSalud = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { concedidos ->
+        if (FuentePasos.pasosConcedidos(concedidos)) modelo.leerPasos() else pedirSensor()
+    }
+    val activarPasos = {
+        if (FuentePasos.healthConnectDisponible(contexto)) permisoSalud.launch(FuentePasos.permisosHealthConnect)
+        else pedirSensor()
+    }
     var verNotas by remember { mutableStateOf(false) }
     var dialogoNota by remember { mutableStateOf(false) }
     var dialogoDar by remember { mutableStateOf(false) }
@@ -100,15 +118,19 @@ private fun Raiz(modelo: ModeloPrincipal) {
     LifecycleResumeEffect(Unit) {
         ahora = System.currentTimeMillis()
         modelo.pasarElTiempo()
+        modelo.leerPasos()
         onPauseOrDispose { }
     }
 
     // Cada 15 segundos se recalcula el tiempo y se refresca la pantalla.
     LaunchedEffect(Unit) {
+        var vueltas = 0
         while (true) {
             delay(15_000)
             ahora = System.currentTimeMillis()
             modelo.pasarElTiempo()
+            vueltas++
+            if (vueltas % 4 == 0) modelo.leerPasos()   // los pasos, cada minuto
         }
     }
 
@@ -143,6 +165,7 @@ private fun Raiz(modelo: ModeloPrincipal) {
             alAbrirAjustes = { verAjustes = true },
             alVerNotas = { verNotas = true },
             alDarOHacer = { dialogoDar = true },
+            alActivarPasos = activarPasos,
             alVerCementerio = { verCementerio = true },
             alElegirOtra = { modelo.otraMascota() },
         )
@@ -176,7 +199,8 @@ private fun Raiz(modelo: ModeloPrincipal) {
         DialogoAjustes(
             desdeInicial = p.ajustes.sinAvisosDesde,
             hastaInicial = p.ajustes.sinAvisosHasta,
-            alGuardar = { d, h -> modelo.guardarAjustes(d, h) },
+            metaInicial = p.ajustes.metaPasos,
+            alGuardar = { d, h, m -> modelo.guardarAjustes(d, h, m) },
             alCerrar = { verAjustes = false },
         )
     }

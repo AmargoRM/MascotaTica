@@ -5,10 +5,12 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.garua.mascotatica.game.Ajustes
+import com.garua.mascotatica.game.DiaPasos
 import com.garua.mascotatica.game.EspecieId
 import com.garua.mascotatica.game.Mascota
 import com.garua.mascotatica.game.Nota
 import com.garua.mascotatica.game.Partida
+import com.garua.mascotatica.game.Pasos
 import com.garua.mascotatica.game.Tumba
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
@@ -57,6 +59,17 @@ class Guardado(private val contexto: Context) {
             put("sinAvisosHasta", p.ajustes.sinAvisosHasta)
             put("permisoPedido", p.ajustes.permisoPedido)
             put("widgetEnNotas", p.ajustes.widgetEnNotas)
+            put("metaPasos", p.ajustes.metaPasos)
+            put("pasos", JSONObject().apply {
+                put("premiosDia", p.pasos.premiosDia)
+                put("miles", p.pasos.milesPremiados)
+                put("reganoDia", p.pasos.reganoAvisadoDia)
+                put("metaAvisadaDia", p.pasos.metaAvisadaDia)
+                put("metaLogradaMs", p.pasos.metaLogradaMs)
+                put("historial", JSONArray().apply {
+                    p.pasos.historial.forEach { put(JSONObject().put("dia", it.dia).put("pasos", it.pasos)) }
+                })
+            })
             put("antojoAvisadoSlot", p.antojoAvisadoSlot)
             put("antojosHoy", p.antojosHoy)
             put("antojosDia", p.antojosDia)
@@ -127,7 +140,20 @@ class Guardado(private val contexto: Context) {
                     sinAvisosHasta = o.optInt("sinAvisosHasta", 6),
                     permisoPedido = o.optBoolean("permisoPedido", false),
                     widgetEnNotas = o.optBoolean("widgetEnNotas", false),
+                    metaPasos = o.optInt("metaPasos", 6000),
                 ),
+                pasos = o.optJSONObject("pasos")?.let { x ->
+                    Pasos(
+                        historial = x.optJSONArray("historial")?.let { a ->
+                            (0 until a.length()).map { DiaPasos(a.getJSONObject(it).getLong("dia"), a.getJSONObject(it).getInt("pasos")) }
+                        } ?: emptyList(),
+                        premiosDia = x.optLong("premiosDia", -1L),
+                        milesPremiados = x.optInt("miles", 0),
+                        reganoAvisadoDia = x.optLong("reganoDia", -1L),
+                        metaAvisadaDia = x.optLong("metaAvisadaDia", -1L),
+                        metaLogradaMs = x.optLong("metaLogradaMs", 0L),
+                    )
+                } ?: Pasos(),
                 notas = o.optJSONArray("notas")?.let { a ->
                     (0 until a.length()).map {
                         val n = a.getJSONObject(it)

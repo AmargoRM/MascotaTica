@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.garua.mascotatica.art.DibujoLapida
 import com.garua.mascotatica.art.DibujoMascota
 import com.garua.mascotatica.game.Barra
+import com.garua.mascotatica.game.ContadorPasos
 import com.garua.mascotatica.game.Especie
 import com.garua.mascotatica.game.EspecieId
 import com.garua.mascotatica.game.Especies
@@ -52,7 +53,10 @@ import com.garua.mascotatica.game.Mascota
 import com.garua.mascotatica.game.Nota
 import com.garua.mascotatica.game.Partida
 import com.garua.mascotatica.game.Tumba
+import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
+import kotlin.math.max
 
 @Composable
 private fun colorBarra(b: Barra, valor: Double): Color {
@@ -120,6 +124,7 @@ fun PantallaMascota(
     alAbrirAjustes: () -> Unit,
     alVerNotas: () -> Unit,
     alDarOHacer: () -> Unit,
+    alActivarPasos: () -> Unit,
     alVerCementerio: () -> Unit,
     alElegirOtra: () -> Unit,
 ) {
@@ -181,6 +186,8 @@ fun PantallaMascota(
         ) {
             Barra.entries.forEach { b -> FilaBarra(e.nombreBarra(b), b, m.valor(b)) }
         }
+        Spacer(Modifier.height(12.dp))
+        TarjetaPasos(partida, ahoraMs, alActivarPasos)
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             Barra.entries.forEach { b ->
@@ -364,29 +371,101 @@ fun DialogoNombres(
     )
 }
 
+// ---------------------------------------------------------------- Pasos
+
+fun formatoPasos(n: Int): String = "%,d".format(Locale.US, n).replace(',', '.')
+
+@Composable
+private fun TarjetaPasos(partida: Partida, ahoraMs: Long, alActivar: () -> Unit) {
+    val s = LocalSelva.current
+    val zona = ZoneId.systemDefault()
+    val hoy = ContadorPasos.hoy(partida, ahoraMs, zona)
+    val meta = partida.ajustes.metaPasos
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(s.caja).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("👣 Pasos de hoy", color = s.texto, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        if (hoy == null) {
+            Text(
+                "Todavía no se leen los pasos. Active el contador para que la mascota camine con usted.",
+                color = s.texto, fontSize = 14.sp,
+            )
+            Button(
+                onClick = alActivar,
+                colors = ButtonDefaults.buttonColors(containerColor = s.acento, contentColor = s.fondo),
+            ) { Text("Activar contador de pasos") }
+            return@Column
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(formatoPasos(hoy), color = s.texto, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text("  de ${formatoPasos(meta)}", color = s.texto, fontSize = 15.sp)
+        }
+        val fraccion = (hoy.toFloat() / meta).coerceIn(0f, 1f)
+        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(s.fondo)) {
+            Box(
+                Modifier.fillMaxSize().then(Modifier.fillMaxWidth(max(0.01f, fraccion)))
+                    .clip(RoundedCornerShape(50)).background(if (hoy >= meta) s.felicidad else s.limpieza),
+            )
+        }
+        Text("Últimos 7 días", color = s.texto, fontSize = 13.sp)
+        GraficoSemana(ContadorPasos.ultimos7(partida, ahoraMs, zona).map { it.dia to it.pasos }, meta)
+    }
+}
+
+@Composable
+private fun GraficoSemana(dias: List<Pair<Long, Int>>, meta: Int) {
+    val s = LocalSelva.current
+    val tope = max(meta, dias.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
+    Row(
+        Modifier.fillMaxWidth().height(90.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom,
+    ) {
+        dias.forEach { (dia, pasos) ->
+            val letra = "LMMJVSD"[LocalDate.ofEpochDay(dia).dayOfWeek.value - 1]
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                Box(
+                    Modifier.fillMaxWidth().height(max(3f, 60f * pasos / tope).dp)
+                        .clip(RoundedCornerShape(4.dp)).background(if (pasos >= meta) s.felicidad else s.limpieza),
+                )
+                Spacer(Modifier.height(2.dp))
+                Text("$letra", color = s.texto, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------- Ajustes
 
 @Composable
 fun DialogoAjustes(
     desdeInicial: Int,
     hastaInicial: Int,
-    alGuardar: (desde: Int, hasta: Int) -> Unit,
+    metaInicial: Int,
+    alGuardar: (desde: Int, hasta: Int, meta: Int) -> Unit,
     alCerrar: () -> Unit,
 ) {
     var desde by remember { mutableStateOf(desdeInicial) }
     var hasta by remember { mutableStateOf(hastaInicial) }
+    var meta by remember { mutableStateOf(metaInicial) }
     AlertDialog(
         onDismissRequest = alCerrar,
         title = { Text("Ajustes") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Meta de pasos por día")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { meta = (meta - 500).coerceAtLeast(ContadorPasos.META_MINIMA) }) { Text("−", fontSize = 22.sp) }
+                    Text(formatoPasos(meta), fontWeight = FontWeight.Bold, modifier = Modifier.width(90.dp), textAlign = TextAlign.Center)
+                    TextButton(onClick = { meta = (meta + 500).coerceAtMost(ContadorPasos.META_MAXIMA) }) { Text("+", fontSize = 22.sp) }
+                }
                 Text("Horario sin avisos: la mascota no manda notificaciones en esas horas.")
                 SelectorDeHora("Desde", desde) { desde = it }
                 SelectorDeHora("Hasta", hasta) { hasta = it }
                 if (desde == hasta) Text("Si las dos horas son iguales, avisa a toda hora.")
             }
         },
-        confirmButton = { TextButton(onClick = { alGuardar(desde, hasta); alCerrar() }) { Text("Guardar") } },
+        confirmButton = { TextButton(onClick = { alGuardar(desde, hasta, meta); alCerrar() }) { Text("Guardar") } },
         dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
     )
 }

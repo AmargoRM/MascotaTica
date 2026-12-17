@@ -2,7 +2,7 @@ package com.garua.mascotatica.game
 
 import java.time.ZoneId
 
-enum class TipoAviso { MUERTE, URGENCIA, ALERTA, ANTOJO }
+enum class TipoAviso { MUERTE, URGENCIA, ALERTA, PASOS_POCOS, PASOS_META, ANTOJO }
 
 data class Aviso(val tipo: TipoAviso, val titulo: String, val texto: String)
 
@@ -42,6 +42,21 @@ object Avisos {
             return Aviso(TipoAviso.ALERTA, "Mascotica", "⚠️ $nombre $que, $dueno")
         }
 
+        // Pasos: un regaño y un elogio por día, como máximo.
+        val pasosHoy = ContadorPasos.hoy(p, ahoraMs, zona)
+        if (pasosHoy != null) {
+            val dia = diaLocal(ahoraMs, zona)
+            val meta = p.ajustes.metaPasos
+            if (pasosHoy >= meta && p.pasos.metaAvisadaDia != dia) {
+                val t = Juego.rellenar(Frases.pasosMeta[0], e, p.dueno, m.nombre, pasos = pasosHoy)
+                return Aviso(TipoAviso.PASOS_META, "¡Meta cumplida!", t)
+            }
+            if (ContadorPasos.debeRegañar(pasosHoy, meta, Juego.hora(ahoraMs, zona)) && p.pasos.reganoAvisadoDia != dia) {
+                val t = Juego.rellenar(Frases.pasosPocos[0], e, p.dueno, m.nombre, pasos = pasosHoy)
+                return Aviso(TipoAviso.PASOS_POCOS, "Mascotica", t)
+            }
+        }
+
         // Antojo nuevo: máximo 2 avisos al día.
         val turno = Antojos.turno(ahoraMs)
         if (!m.duerme(ahoraMs) && m.antojoCumplido != turno && p.antojoAvisadoSlot != turno) {
@@ -71,6 +86,14 @@ object Avisos {
                     antojosDia = dia, antojosHoy = hoy + 1,
                 )
             }
+            TipoAviso.PASOS_META -> p.copy(
+                ultimoAvisoMs = ahoraMs,
+                pasos = p.pasos.copy(metaAvisadaDia = diaLocal(ahoraMs, zona)),
+            )
+            TipoAviso.PASOS_POCOS -> p.copy(
+                ultimoAvisoMs = ahoraMs,
+                pasos = p.pasos.copy(reganoAvisadoDia = diaLocal(ahoraMs, zona)),
+            )
             else -> p.copy(ultimoAvisoMs = ahoraMs)
         }
 }

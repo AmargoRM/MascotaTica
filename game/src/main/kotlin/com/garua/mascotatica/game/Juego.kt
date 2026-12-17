@@ -76,6 +76,7 @@ data class Ajustes(
     val permisoPedido: Boolean = false,
     /** El widget muestra las notas en lugar de la mascota. */
     val widgetEnNotas: Boolean = false,
+    val metaPasos: Int = 6000,
 )
 
 data class Partida(
@@ -92,6 +93,7 @@ data class Partida(
     val antojoAvisadoSlot: Long = -1L,
     val antojosHoy: Int = 0,
     val antojosDia: Long = -1L,
+    val pasos: Pasos = Pasos(),
 )
 
 /** Un pendiente. hechaMs = 0 mientras no esté hecho; si no, la hora en que se marcó. */
@@ -251,12 +253,13 @@ object Juego {
 
     /**
      * La frase de ahora. Prioridad: reacción reciente, pedir nombres, dormida,
-     * se está muriendo, queja fuerte, regaño de pasos, queja, frase normal.
+     * se está muriendo, queja fuerte, regaño de pasos, queja, antojo, frase normal.
      */
-    fun frase(p: Partida, ahoraMs: Long, pasosHoy: Int? = null, metaPasos: Int = 6000): String {
+    fun frase(p: Partida, ahoraMs: Long, zona: ZoneId = ZoneId.systemDefault()): String {
         val m = p.mascota ?: return ""
         val e = Especies.de(m.especie)
-        fun r(t: String, pasos: Int? = pasosHoy) = rellenar(t, e, p.dueno, m.nombre, pasos)
+        val pasosHoy = ContadorPasos.hoy(p, ahoraMs, zona)
+        fun r(t: String) = rellenar(t, e, p.dueno, m.nombre, pasos = pasosHoy)
 
         if (m.reaccion != null && ahoraMs - m.reaccionMs < REACCION_MS) return m.reaccion
         if (p.dueno == null) return r(Frases.PEDIR_DUENO)
@@ -270,9 +273,11 @@ object Juego {
         if (minimo < 15) return r(elegir(Frases.muriendose, ahoraMs, semilla))
         if (minimo < 20) return r(elegir(Frases.queja(b, fuerte = true), ahoraMs, semilla))
         if (pasosHoy != null) {
-            val hora = Instant.ofEpochMilli(ahoraMs).atZone(ZoneId.systemDefault()).hour
-            if (pasosHoy >= metaPasos) return r(elegir(Frases.pasosMeta, ahoraMs, semilla))
-            if (hora >= 14 && pasosHoy < metaPasos * 0.4) return r(elegir(Frases.pasosPocos, ahoraMs, semilla))
+            val meta = p.ajustes.metaPasos
+            if (ContadorPasos.elogioVigente(p, ahoraMs, zona)) return r(elegir(Frases.pasosMeta, ahoraMs, semilla))
+            if (ContadorPasos.debeRegañar(pasosHoy, meta, hora(ahoraMs, zona))) {
+                return r(elegir(Frases.pasosPocos, ahoraMs, semilla))
+            }
         }
         if (minimo < 40) return r(elegir(Frases.queja(b, fuerte = false), ahoraMs, semilla))
         val antojo = antojoPendiente(m, ahoraMs)
@@ -374,8 +379,13 @@ object Juego {
     /** El dueño ya vio la lápida: no hace falta mandarle el aviso de muerte. */
     fun muerteVista(p: Partida): Partida = if (p.avisarMuerte) p.copy(avisarMuerte = false) else p
 
-    fun guardarAjustes(p: Partida, desde: Int, hasta: Int): Partida =
-        p.copy(ajustes = p.ajustes.copy(sinAvisosDesde = desde.coerceIn(0, 23), sinAvisosHasta = hasta.coerceIn(0, 23)))
+    fun guardarAjustes(p: Partida, desde: Int, hasta: Int, meta: Int = p.ajustes.metaPasos): Partida =
+        p.copy(
+            ajustes = p.ajustes.copy(
+                sinAvisosDesde = desde.coerceIn(0, 23), sinAvisosHasta = hasta.coerceIn(0, 23),
+                metaPasos = meta.coerceIn(ContadorPasos.META_MINIMA, ContadorPasos.META_MAXIMA),
+            ),
+        )
 
     fun permisoPedido(p: Partida): Partida =
         if (p.ajustes.permisoPedido) p else p.copy(ajustes = p.ajustes.copy(permisoPedido = true))

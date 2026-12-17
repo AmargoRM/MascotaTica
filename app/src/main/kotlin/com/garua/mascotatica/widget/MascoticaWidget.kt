@@ -48,6 +48,8 @@ import com.garua.mascotatica.art.bitmapLapida
 import com.garua.mascotatica.art.bitmapMascota
 import com.garua.mascotatica.data.Guardado
 import com.garua.mascotatica.game.Barra
+import com.garua.mascotatica.game.ContadorPasos
+import com.garua.mascotatica.ui.formatoPasos
 import com.garua.mascotatica.game.Especies
 import com.garua.mascotatica.game.Juego
 import com.garua.mascotatica.game.Partida
@@ -263,6 +265,12 @@ private fun Viva(partida: Partida, ahora: Long, tamano: Tamano) {
 
         if (tamano == Tamano.GRANDE) {
             Spacer(GlanceModifier.height(4.dp))
+            ContadorPasos.hoy(partida, ahora, java.time.ZoneId.systemDefault())?.let {
+                Text(
+                    "👣 ${formatoPasos(it)} de ${formatoPasos(partida.ajustes.metaPasos)} pasos",
+                    style = estilo(11f, negrita = true), maxLines = 1,
+                )
+            }
             Juego.antojoPendiente(m, ahora)?.let {
                 Text("Antojo: ${it.texto}", style = estilo(11f, negrita = true, color = ACENTO), maxLines = 1)
             }

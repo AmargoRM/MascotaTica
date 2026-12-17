@@ -6,12 +6,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.garua.mascotatica.data.Guardado
 import com.garua.mascotatica.game.Barra
+import com.garua.mascotatica.game.ContadorPasos
 import com.garua.mascotatica.game.DarOHacer
 import com.garua.mascotatica.game.EspecieId
 import com.garua.mascotatica.game.Juego
 import com.garua.mascotatica.game.Notas
 import com.garua.mascotatica.game.Partida
 import com.garua.mascotatica.game.ResultadoNombre
+import com.garua.mascotatica.pasos.FuentePasos
 import com.garua.mascotatica.widget.MascoticaWidget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,7 +56,15 @@ class ModeloPrincipal(private val app: Application) : AndroidViewModel(app) {
     fun alternarNota(id: Long) = cambiar { Notas.alternar(Juego.avanzar(it, ahora()), id, ahora()) }
     fun muerteVista() = cambiar { Juego.muerteVista(Juego.avanzar(it, ahora())) }
     fun permisoPedido() = cambiar { Juego.permisoPedido(it) }
-    fun guardarAjustes(desde: Int, hasta: Int) = cambiar { Juego.guardarAjustes(it, desde, hasta) }
+    fun guardarAjustes(desde: Int, hasta: Int, meta: Int) = cambiar { Juego.guardarAjustes(it, desde, hasta, meta) }
+
+    /** Lee los pasos de Health Connect o del sensor y los anota (suben la felicidad). */
+    fun leerPasos() {
+        viewModelScope.launch {
+            val lectura = FuentePasos.leer(app) ?: return@launch
+            cambiar { ContadorPasos.registrar(it, lectura.hoy, lectura.historial, ahora()) }
+        }
+    }
 
     /** Devuelve null si salió bien, o el mensaje de error para mostrar. */
     fun guardarNombres(dueno: String, mascota: String): String? {

@@ -11,8 +11,10 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.garua.mascotatica.data.Guardado
 import com.garua.mascotatica.game.Aviso
+import com.garua.mascotatica.game.ContadorPasos
 import com.garua.mascotatica.game.Avisos
 import com.garua.mascotatica.game.Juego
+import com.garua.mascotatica.pasos.FuentePasos
 import com.garua.mascotatica.widget.MascoticaWidget
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
@@ -21,9 +23,14 @@ import java.util.concurrent.TimeUnit
 class TareaPeriodica(contexto: Context, params: WorkerParameters) : CoroutineWorker(contexto, params) {
     override suspend fun doWork(): Result {
         val ahora = System.currentTimeMillis()
+        // Pasos: se leen antes de guardar (leer puede tardar un poco).
+        val lectura = FuentePasos.leer(applicationContext)
         var aviso: Aviso? = null
         Guardado(applicationContext).modificar { p ->
-            val alDia = Juego.avanzar(p, ahora)
+            val conPasos = if (lectura != null) {
+                ContadorPasos.registrar(p, lectura.hoy, lectura.historial, ahora)
+            } else p
+            val alDia = Juego.avanzar(conPasos, ahora)
             aviso = Avisos.decidir(alDia, ahora, ZoneId.systemDefault())
             aviso?.let { Avisos.registrar(alDia, it, ahora) } ?: alDia
         }
