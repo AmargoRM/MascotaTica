@@ -73,6 +73,7 @@ class Guardado(private val contexto: Context) {
             put("antojoAvisadoSlot", p.antojoAvisadoSlot)
             put("antojosHoy", p.antojosHoy)
             put("antojosDia", p.antojosDia)
+            put("ultimaSacudida", p.ultimaSacudidaMs)
             put("notas", JSONArray().apply {
                 p.notas.forEach { put(JSONObject().put("id", it.id).put("texto", it.texto).put("hecha", it.hechaMs)) }
             })
@@ -163,6 +164,7 @@ class Guardado(private val contexto: Context) {
                 antojoAvisadoSlot = o.optLong("antojoAvisadoSlot", -1L),
                 antojosHoy = o.optInt("antojosHoy", 0),
                 antojosDia = o.optLong("antojosDia", -1L),
+                ultimaSacudidaMs = o.optLong("ultimaSacudida", 0L),
                 ultimoAvisoMs = o.optLong("ultimoAviso", 0L),
                 avisarMuerte = o.optBoolean("avisarMuerte", false),
             )

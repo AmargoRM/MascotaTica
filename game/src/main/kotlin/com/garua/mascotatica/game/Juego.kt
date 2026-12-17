@@ -94,6 +94,7 @@ data class Partida(
     val antojosHoy: Int = 0,
     val antojosDia: Long = -1L,
     val pasos: Pasos = Pasos(),
+    val ultimaSacudidaMs: Long = 0L,
 )
 
 /** Un pendiente. hechaMs = 0 mientras no esté hecho; si no, la hora en que se marcó. */

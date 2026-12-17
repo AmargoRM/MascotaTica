@@ -125,6 +125,7 @@ fun PantallaMascota(
     alVerNotas: () -> Unit,
     alDarOHacer: () -> Unit,
     alActivarPasos: () -> Unit,
+    alSaltar: () -> Unit,
     alVerCementerio: () -> Unit,
     alElegirOtra: () -> Unit,
 ) {
@@ -188,6 +189,12 @@ fun PantallaMascota(
         }
         Spacer(Modifier.height(12.dp))
         TarjetaPasos(partida, ahoraMs, alActivarPasos)
+        Spacer(Modifier.height(10.dp))
+        Button(
+            onClick = alSaltar,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = s.caja, contentColor = s.texto),
+        ) { Text("🦘 Saltos (1 minuto)", fontSize = 16.sp) }
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             Barra.entries.forEach { b ->

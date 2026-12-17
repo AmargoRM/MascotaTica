@@ -26,7 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Modifier
+import com.garua.mascotatica.game.DetectorSacudida
 import com.garua.mascotatica.ui.DialogoAjustes
+import com.garua.mascotatica.ui.EscucharAcelerometro
+import com.garua.mascotatica.ui.PantallaSaltos
 import com.garua.mascotatica.ui.DialogoDarOHacer
 import com.garua.mascotatica.ui.DialogoNota
 import com.garua.mascotatica.ui.PantallaNotas
@@ -67,6 +70,14 @@ private fun Raiz(modelo: ModeloPrincipal) {
     var editarNombres by remember { mutableStateOf(false) }
     var preguntado by remember { mutableStateOf(false) }
     var verAjustes by remember { mutableStateOf(false) }
+    var verSaltos by remember { mutableStateOf(false) }
+
+    // Sacudir el teléfono cuenta como jugar (solo con la app abierta y sin estar en «Saltos»).
+    val detectorSacudida = remember { DetectorSacudida() }
+    val hayMascotaViva = partida?.mascota?.let { !it.muerta } == true
+    EscucharAcelerometro(activo = hayMascotaViva && !verSaltos) { t, g ->
+        if (detectorSacudida.muestra(t, g)) modelo.sacudir()
+    }
 
     // Pasos: Health Connect primero; si no se puede, el sensor del teléfono.
     val contexto = LocalContext.current
@@ -147,9 +158,15 @@ private fun Raiz(modelo: ModeloPrincipal) {
         editarNombres = true
     }
 
-    BackHandler(enabled = verCementerio || verNotas) { if (verCementerio) verCementerio = false else verNotas = false }
+    BackHandler(enabled = verSaltos) { verSaltos = false }
+    BackHandler(enabled = !verSaltos && (verCementerio || verNotas)) { if (verCementerio) verCementerio = false else verNotas = false }
 
     when {
+        verSaltos && mascotaViva != null -> PantallaSaltos(
+            especie = mascotaViva.especie,
+            alTerminar = { modelo.terminarSaltos(it) },
+            alCerrar = { verSaltos = false },
+        )
         verCementerio -> PantallaCementerio(p.cementerio) { verCementerio = false }
         verNotas -> PantallaNotas(
             notas = p.notas, especie = p.mascota?.takeIf { !it.muerta }?.especie,
@@ -166,6 +183,7 @@ private fun Raiz(modelo: ModeloPrincipal) {
             alVerNotas = { verNotas = true },
             alDarOHacer = { dialogoDar = true },
             alActivarPasos = activarPasos,
+            alSaltar = { verSaltos = true },
             alVerCementerio = { verCementerio = true },
             alElegirOtra = { modelo.otraMascota() },
         )

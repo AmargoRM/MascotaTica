@@ -10,6 +10,7 @@ import com.garua.mascotatica.game.ContadorPasos
 import com.garua.mascotatica.game.DarOHacer
 import com.garua.mascotatica.game.EspecieId
 import com.garua.mascotatica.game.Juego
+import com.garua.mascotatica.game.Movimiento
 import com.garua.mascotatica.game.Notas
 import com.garua.mascotatica.game.Partida
 import com.garua.mascotatica.game.ResultadoNombre
@@ -54,6 +55,8 @@ class ModeloPrincipal(private val app: Application) : AndroidViewModel(app) {
     fun darOHacer(texto: String) = cambiar { DarOHacer.aplicar(it, texto, ahora()) }
     fun agregarNota(texto: String) = cambiar { Notas.agregar(Juego.avanzar(it, ahora()), texto) }
     fun alternarNota(id: Long) = cambiar { Notas.alternar(Juego.avanzar(it, ahora()), id, ahora()) }
+    fun sacudir() = cambiar { Movimiento.sacudir(it, ahora()) }
+    fun terminarSaltos(saltos: Int) = cambiar { Movimiento.terminarSaltos(it, saltos, ahora()) }
     fun muerteVista() = cambiar { Juego.muerteVista(Juego.avanzar(it, ahora())) }
     fun permisoPedido() = cambiar { Juego.permisoPedido(it) }
     fun guardarAjustes(desde: Int, hasta: Int, meta: Int) = cambiar { Juego.guardarAjustes(it, desde, hasta, meta) }
