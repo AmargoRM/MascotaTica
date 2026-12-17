@@ -29,6 +29,8 @@ data class Mascota(
     val reaccionMs: Long,
     val muerta: Boolean,
     val murioMs: Long,
+    /** Número del antojo (turno de 3 horas) que ya se le cumplió; -1 si ninguno. */
+    val antojoCumplido: Long = -1L,
 ) {
     fun valor(b: Barra): Double = when (b) {
         Barra.HAMBRE -> hambre
@@ -72,6 +74,8 @@ data class Ajustes(
     val sinAvisosDesde: Int = 22,
     val sinAvisosHasta: Int = 6,
     val permisoPedido: Boolean = false,
+    /** El widget muestra las notas en lugar de la mascota. */
+    val widgetEnNotas: Boolean = false,
 )
 
 data class Partida(
@@ -84,7 +88,14 @@ data class Partida(
     val ultimoAvisoMs: Long = 0L,
     /** Verdadero desde que la mascota muere hasta que se avisa o el dueño ve la lápida. */
     val avisarMuerte: Boolean = false,
+    val notas: List<Nota> = emptyList(),
+    val antojoAvisadoSlot: Long = -1L,
+    val antojosHoy: Int = 0,
+    val antojosDia: Long = -1L,
 )
+
+/** Un pendiente. hechaMs = 0 mientras no esté hecho; si no, la hora en que se marcó. */
+data class Nota(val id: Long, val texto: String, val hechaMs: Long = 0L)
 
 /** ¿Esta hora (0 a 23) está dentro de [desde, hasta)? Sirve para horarios que cruzan la medianoche. */
 fun dentroDeHorario(desde: Int, hasta: Int, hora: Int): Boolean = when {
@@ -153,7 +164,8 @@ object Juego {
     }
 
     /** Pasa el tiempo en toda la partida; si la mascota murió, la manda al cementerio. */
-    fun avanzar(p: Partida, ahoraMs: Long): Partida {
+    fun avanzar(partida: Partida, ahoraMs: Long): Partida {
+        val p = Notas.purgar(partida, ahoraMs)
         val m = p.mascota ?: return p
         if (m.muerta) return p
         val s = simular(m, ahoraMs)
@@ -232,7 +244,7 @@ object Juego {
         .replace("{x}", x ?: "eso")
         .replace("{f}", nombreMascota ?: "Sin nombre")
 
-    private fun elegir(lista: List<String>, ahoraMs: Long, semilla: Int): String {
+    internal fun elegir(lista: List<String>, ahoraMs: Long, semilla: Int): String {
         val hora = (ahoraMs / HORA_MS).toInt()
         return lista[Math.floorMod(hora + semilla * 7 + lista.size, lista.size)]
     }
@@ -263,8 +275,20 @@ object Juego {
             if (hora >= 14 && pasosHoy < metaPasos * 0.4) return r(elegir(Frases.pasosPocos, ahoraMs, semilla))
         }
         if (minimo < 40) return r(elegir(Frases.queja(b, fuerte = false), ahoraMs, semilla))
+        val antojo = antojoPendiente(m, ahoraMs)
+        if (antojo != null) return r("Tengo antojo de ${antojo.texto}, {n}")
         return r(elegir(Frases.normal(m.especie, estado), ahoraMs, semilla))
     }
+
+    /** El antojo de ahora, o null si ya se le cumplió o está dormida. */
+    fun antojoPendiente(m: Mascota, ahoraMs: Long): Antojo? {
+        if (m.muerta || m.duerme(ahoraMs)) return null
+        if (m.antojoCumplido == Antojos.turno(ahoraMs)) return null
+        return Antojos.actual(m.especie, ahoraMs)
+    }
+
+    fun alternarPestanaDelWidget(p: Partida): Partida =
+        p.copy(ajustes = p.ajustes.copy(widgetEnNotas = !p.ajustes.widgetEnNotas))
 
     // ---------- Acciones ----------
 
@@ -273,7 +297,7 @@ object Juego {
         return rellenar(Frases.MUERTE, Especies.de(m.especie), p.dueno, m.nombre)
     }
 
-    private fun conReaccion(m: Mascota, texto: String, ahoraMs: Long) =
+    internal fun conReaccion(m: Mascota, texto: String, ahoraMs: Long) =
         m.copy(reaccion = texto, reaccionMs = ahoraMs)
 
     /**

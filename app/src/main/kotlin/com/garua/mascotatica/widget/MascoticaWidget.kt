@@ -38,9 +38,11 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
+import androidx.glance.text.TextDecoration
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import com.garua.mascotatica.Destino
 import com.garua.mascotatica.MainActivity
 import com.garua.mascotatica.art.bitmapLapida
 import com.garua.mascotatica.art.bitmapMascota
@@ -114,6 +116,7 @@ private fun Raiz(partida: Partida, ahora: Long) {
     ) {
         val m = partida.mascota
         when {
+            partida.ajustes.widgetEnNotas -> VistaNotas(partida, if (grande) Tamano.GRANDE else if (mediano) Tamano.MEDIANO else Tamano.PEQUENO)
             m == null -> Selector(partida, mediano)
             m.muerta -> Muerta(partida, mediano)
             grande -> Viva(partida, ahora, Tamano.GRANDE)
@@ -124,8 +127,16 @@ private fun Raiz(partida: Partida, ahora: Long) {
 }
 
 @Composable
-private fun abrirApp(): Action =
-    actionStartActivity(Intent(LocalContext.current, MainActivity::class.java))
+private fun abrirApp(destino: Destino? = null): Action {
+    val intent = Intent(LocalContext.current, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    if (destino != null) {
+        intent.putExtra(Destino.EXTRA, destino.name)
+        // Datos distintos para que Android no confunda un botón con otro.
+        intent.data = android.net.Uri.parse("mascotica://${destino.name.lowercase()}")
+    }
+    return actionStartActivity(intent)
+}
 
 private enum class Tamano { PEQUENO, MEDIANO, GRANDE }
 
@@ -213,7 +224,7 @@ private fun Viva(partida: Partida, ahora: Long, tamano: Tamano) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 BotonCuidado(e.boton(necesita).emoji, null, null, true, false, 34.dp, accionCuidar(necesita))
                 Spacer(GlanceModifier.defaultWeight())
-                BotonCuidado(e.dormir.emoji, null, null, false, !puedeDormir, 34.dp, actionRunCallback<AccionDormir>())
+                BotonCuidado("📝", null, null, false, false, 34.dp, actionRunCallback<AccionPestana>())
             }
         }
         return
@@ -237,6 +248,12 @@ private fun Viva(partida: Partida, ahora: Long, tamano: Tamano) {
                             .clickable(abrirApp()),
                         contentAlignment = Alignment.Center,
                     ) { Text("✏️", style = estilo(12f)) }
+                    Spacer(GlanceModifier.width(4.dp))
+                    Box(
+                        GlanceModifier.size(26.dp).cornerRadius(13.dp).background(CAJA)
+                            .clickable(actionRunCallback<AccionPestana>()),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("📝", style = estilo(12f)) }
                 }
                 if (alerta != null) Text(alerta, style = estilo(11f, negrita = true, color = ROJO), maxLines = 1)
                 else Text(textoDias, style = estilo(11f), maxLines = 1)
@@ -246,6 +263,9 @@ private fun Viva(partida: Partida, ahora: Long, tamano: Tamano) {
 
         if (tamano == Tamano.GRANDE) {
             Spacer(GlanceModifier.height(4.dp))
+            Juego.antojoPendiente(m, ahora)?.let {
+                Text("Antojo: ${it.texto}", style = estilo(11f, negrita = true, color = ACENTO), maxLines = 1)
+            }
             Barra.entries.forEach { b ->
                 Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(e.nombreBarra(b), style = estilo(11f), modifier = GlanceModifier.width(70.dp), maxLines = 1)
@@ -264,6 +284,8 @@ private fun Viva(partida: Partida, ahora: Long, tamano: Tamano) {
                 Spacer(GlanceModifier.defaultWeight())
             }
             BotonCuidado(e.dormir.emoji, null, null, false, !puedeDormir, 34.dp, actionRunCallback<AccionDormir>())
+            Spacer(GlanceModifier.defaultWeight())
+            BotonCuidado("🎁", null, null, false, false, 34.dp, abrirApp(Destino.DAR))
         }
 
         if (tamano == Tamano.GRANDE && partida.cementerio.isNotEmpty()) {
@@ -299,6 +321,73 @@ private fun BotonCuidado(
         if (barra != null && valor != null) {
             Spacer(GlanceModifier.height(2.dp))
             BarraWidget(barra, valor, 26.dp, 3.dp)
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Notas
+
+@Composable
+private fun VistaNotas(partida: Partida, tamano: Tamano) {
+    val m = partida.mascota?.takeIf { !it.muerta }
+    val tema = m?.let { ColorProvider(day = Color(Especies.de(it.especie).colorTema), night = Color(Especies.de(it.especie).colorTema)) } ?: ACENTO
+    val caraFeliz = m?.let { ImageProvider(bitmapMascota(it.especie, Estado.FELIZ, 80)) }
+    val maximo = when (tamano) {
+        Tamano.PEQUENO -> 2
+        Tamano.MEDIANO -> 3
+        Tamano.GRANDE -> 9
+    }
+    val ancho = tamano != Tamano.PEQUENO
+    Column(GlanceModifier.fillMaxSize()) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (ancho) "Pendientes" else "Notas", style = estilo(if (ancho) 16f else 13f, negrita = true),
+                modifier = GlanceModifier.defaultWeight(), maxLines = 1,
+            )
+            Box(
+                GlanceModifier.cornerRadius(13.dp).background(ACENTO).padding(horizontal = 8.dp, vertical = 4.dp)
+                    .clickable(abrirApp(Destino.NOTA_NUEVA)),
+            ) { Text("+", style = estilo(13f, negrita = true, color = cp(0xFFFFFFFF, 0xFFFFFFFF)), maxLines = 1) }
+            Spacer(GlanceModifier.width(4.dp))
+            Box(
+                GlanceModifier.size(26.dp).cornerRadius(13.dp).background(CAJA)
+                    .clickable(actionRunCallback<AccionPestana>()),
+                contentAlignment = Alignment.Center,
+            ) { Text("🐾", style = estilo(12f)) }
+        }
+        Spacer(GlanceModifier.height(4.dp))
+        if (partida.notas.isEmpty()) {
+            Text("Nada pendiente", style = estilo(12f), maxLines = 1)
+        }
+        partida.notas.take(maximo).forEach { n ->
+            val hecha = n.hechaMs != 0L
+            Row(
+                GlanceModifier.fillMaxWidth().padding(vertical = 2.dp)
+                    .clickable(actionRunCallback<AccionNota>(actionParametersOf(ClaveNota to n.id.toString()))),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (hecha && caraFeliz != null) {
+                    Image(caraFeliz, null, GlanceModifier.size(22.dp), contentScale = ContentScale.Fit)
+                } else if (hecha) {
+                    Text("✅", style = estilo(14f))
+                } else {
+                    Box(GlanceModifier.size(20.dp).cornerRadius(10.dp).background(tema), contentAlignment = Alignment.Center) {
+                        Box(GlanceModifier.size(13.dp).cornerRadius(7.dp).background(FONDO)) {}
+                    }
+                }
+                Spacer(GlanceModifier.width(6.dp))
+                Text(
+                    n.texto,
+                    style = TextStyle(
+                        color = TEXTO, fontSize = 12.sp,
+                        textDecoration = if (hecha) TextDecoration.LineThrough else TextDecoration.None,
+                    ),
+                    maxLines = 1,
+                )
+            }
+        }
+        if (partida.notas.size > maximo) {
+            Text("y ${partida.notas.size - maximo} más…", style = estilo(11f), maxLines = 1)
         }
     }
 }

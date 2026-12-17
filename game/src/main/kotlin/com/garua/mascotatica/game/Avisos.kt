@@ -2,7 +2,7 @@ package com.garua.mascotatica.game
 
 import java.time.ZoneId
 
-enum class TipoAviso { MUERTE, URGENCIA, ALERTA }
+enum class TipoAviso { MUERTE, URGENCIA, ALERTA, ANTOJO }
 
 data class Aviso(val tipo: TipoAviso, val titulo: String, val texto: String)
 
@@ -41,12 +41,36 @@ object Avisos {
             }
             return Aviso(TipoAviso.ALERTA, "Mascotica", "⚠️ $nombre $que, $dueno")
         }
+
+        // Antojo nuevo: máximo 2 avisos al día.
+        val turno = Antojos.turno(ahoraMs)
+        if (!m.duerme(ahoraMs) && m.antojoCumplido != turno && p.antojoAvisadoSlot != turno) {
+            val hoy = if (p.antojosDia == diaLocal(ahoraMs, zona)) p.antojosHoy else 0
+            if (hoy < MAX_ANTOJOS_POR_DIA) {
+                val a = Antojos.actual(m.especie, ahoraMs)
+                return Aviso(TipoAviso.ANTOJO, "Mascotica", "$nombre tiene antojo de ${a.texto}, $dueno")
+            }
+        }
         return null
     }
 
+    const val MAX_ANTOJOS_POR_DIA = 2
+
+    private fun diaLocal(ahoraMs: Long, zona: ZoneId): Long =
+        java.time.Instant.ofEpochMilli(ahoraMs).atZone(zona).toLocalDate().toEpochDay()
+
     /** Anota en la partida que el aviso salió. */
-    fun registrar(p: Partida, aviso: Aviso, ahoraMs: Long): Partida = when (aviso.tipo) {
-        TipoAviso.MUERTE -> p.copy(avisarMuerte = false)
-        else -> p.copy(ultimoAvisoMs = ahoraMs)
-    }
+    fun registrar(p: Partida, aviso: Aviso, ahoraMs: Long, zona: ZoneId = ZoneId.systemDefault()): Partida =
+        when (aviso.tipo) {
+            TipoAviso.MUERTE -> p.copy(avisarMuerte = false)
+            TipoAviso.ANTOJO -> {
+                val dia = diaLocal(ahoraMs, zona)
+                val hoy = if (p.antojosDia == dia) p.antojosHoy else 0
+                p.copy(
+                    ultimoAvisoMs = ahoraMs, antojoAvisadoSlot = Antojos.turno(ahoraMs),
+                    antojosDia = dia, antojosHoy = hoy + 1,
+                )
+            }
+            else -> p.copy(ultimoAvisoMs = ahoraMs)
+        }
 }

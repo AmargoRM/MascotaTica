@@ -27,8 +27,26 @@ class AvisosTest {
         assertFalse(dentroDeHorario(8, 8, 8))
     }
 
-    @Test fun todoBienNoAvisa() {
-        assertNull(Avisos.decidir(partida(ms(12)), ms(12), zona))
+    @Test fun todoBienNoAvisaSalvoElAntojo() {
+        val t = ms(12)
+        val p = partida(t)
+        assertEquals(TipoAviso.ANTOJO, Avisos.decidir(p, t, zona)?.tipo)
+        val cumplida = p.copy(mascota = p.mascota!!.copy(antojoCumplido = Antojos.turno(t)))
+        assertNull(Avisos.decidir(cumplida, t, zona))
+    }
+
+    @Test fun antojosMaximoDosPorDiaYUnoPorTurno() {
+        var p = partida(ms(8))
+        var avisos = 0
+        var t = ms(8)
+        while (t < ms(21)) {
+            val m = p.mascota!!.copy(hambre = 90.0, felicidad = 90.0, limpieza = 90.0, ultimaActualizacionMs = t)
+            p = p.copy(mascota = m)
+            val a = Avisos.decidir(p, t, zona)
+            if (a != null) { avisos++; p = Avisos.registrar(p, a, t, zona) }
+            t += HORA_MS
+        }
+        assertEquals(2, avisos)
     }
 
     @Test fun debajoDe25AvisaConNombres() {

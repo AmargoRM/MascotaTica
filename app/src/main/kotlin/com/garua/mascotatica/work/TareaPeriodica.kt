@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -33,6 +35,14 @@ class TareaPeriodica(contexto: Context, params: WorkerParameters) : CoroutineWor
 
 object Tareas {
     private const val NOMBRE = "mascotica-cada-30-minutos"
+
+    /** Un refresco suelto, por ejemplo para borrar una nota hecha al cumplirse el minuto. */
+    fun refrescarEn(contexto: Context, segundos: Long) {
+        val pedido = OneTimeWorkRequestBuilder<TareaPeriodica>()
+            .setInitialDelay(segundos, TimeUnit.SECONDS).build()
+        WorkManager.getInstance(contexto)
+            .enqueueUniqueWork("mascotica-refrescar", ExistingWorkPolicy.REPLACE, pedido)
+    }
 
     fun programar(contexto: Context) {
         val pedido = PeriodicWorkRequestBuilder<TareaPeriodica>(30, TimeUnit.MINUTES).build()

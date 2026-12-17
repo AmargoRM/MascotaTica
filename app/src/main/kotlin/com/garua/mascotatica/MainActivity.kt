@@ -1,6 +1,7 @@
 package com.garua.mascotatica
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Modifier
 import com.garua.mascotatica.ui.DialogoAjustes
+import com.garua.mascotatica.ui.DialogoDarOHacer
+import com.garua.mascotatica.ui.DialogoNota
+import com.garua.mascotatica.ui.PantallaNotas
 import com.garua.mascotatica.ui.DialogoNombres
 import com.garua.mascotatica.ui.LocalSelva
 import com.garua.mascotatica.ui.PantallaCementerio
@@ -36,7 +40,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) leerDestino(intent)
         setContent { TemaMascotica { Raiz(modelo) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        leerDestino(intent)
+    }
+
+    private fun leerDestino(intent: Intent?) {
+        val nombre = intent?.getStringExtra(Destino.EXTRA) ?: return
+        runCatching { Destino.valueOf(nombre) }.getOrNull()?.let { modelo.pedirDestino(it) }
     }
 }
 
@@ -48,6 +64,23 @@ private fun Raiz(modelo: ModeloPrincipal) {
     var editarNombres by remember { mutableStateOf(false) }
     var preguntado by remember { mutableStateOf(false) }
     var verAjustes by remember { mutableStateOf(false) }
+    var verNotas by remember { mutableStateOf(false) }
+    var dialogoNota by remember { mutableStateOf(false) }
+    var dialogoDar by remember { mutableStateOf(false) }
+
+    // Si el widget pidió una pantalla concreta, se abre aquí.
+    val destino by modelo.destino.collectAsState()
+    LaunchedEffect(destino, partida != null) {
+        val d = destino
+        if (d != null && partida != null) {
+            when (d) {
+                Destino.NOTAS -> verNotas = true
+                Destino.NOTA_NUEVA -> { verNotas = true; dialogoNota = true }
+                Destino.DAR -> if (partida?.mascota?.muerta == false) dialogoDar = true
+            }
+            modelo.destinoAtendido()
+        }
+    }
 
     // Desde Android 13 hay que pedir permiso para mandar avisos; se pide una sola vez.
     val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -92,10 +125,15 @@ private fun Raiz(modelo: ModeloPrincipal) {
         editarNombres = true
     }
 
-    BackHandler(enabled = verCementerio) { verCementerio = false }
+    BackHandler(enabled = verCementerio || verNotas) { if (verCementerio) verCementerio = false else verNotas = false }
 
     when {
         verCementerio -> PantallaCementerio(p.cementerio) { verCementerio = false }
+        verNotas -> PantallaNotas(
+            notas = p.notas, especie = p.mascota?.takeIf { !it.muerta }?.especie,
+            alAlternar = { modelo.alternarNota(it) }, alAgregar = { dialogoNota = true },
+            alVolver = { verNotas = false },
+        )
         p.mascota == null -> PantallaSelector(p, alElegir = { modelo.elegir(it) }, alVerCementerio = { verCementerio = true })
         else -> PantallaMascota(
             partida = p, ahoraMs = ahora,
@@ -103,6 +141,8 @@ private fun Raiz(modelo: ModeloPrincipal) {
             alDormir = { ahora = System.currentTimeMillis(); modelo.dormir() },
             alEditarNombres = { editarNombres = true },
             alAbrirAjustes = { verAjustes = true },
+            alVerNotas = { verNotas = true },
+            alDarOHacer = { dialogoDar = true },
             alVerCementerio = { verCementerio = true },
             alElegirOtra = { modelo.otraMascota() },
         )
@@ -114,6 +154,22 @@ private fun Raiz(modelo: ModeloPrincipal) {
             alGuardar = { d, m -> modelo.guardarNombres(d, m).also { ahora = System.currentTimeMillis() } },
             alCerrar = { editarNombres = false },
         )
+    }
+
+    if (dialogoNota) DialogoNota(alAgregar = { modelo.agregarNota(it) }, alCerrar = { dialogoNota = false })
+    if (dialogoDar && mascotaViva != null) {
+        DialogoDarOHacer(
+            alDar = { ahora = System.currentTimeMillis(); modelo.darOHacer(it) },
+            alCerrar = { dialogoDar = false },
+        )
+    }
+
+    // Con las notas abiertas, se revisa cada 5 segundos para que las hechas se borren al minuto.
+    LaunchedEffect(verNotas) {
+        while (verNotas) {
+            delay(5_000)
+            modelo.pasarElTiempo()
+        }
     }
 
     if (verAjustes) {

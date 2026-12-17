@@ -7,6 +7,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.garua.mascotatica.game.Ajustes
 import com.garua.mascotatica.game.EspecieId
 import com.garua.mascotatica.game.Mascota
+import com.garua.mascotatica.game.Nota
 import com.garua.mascotatica.game.Partida
 import com.garua.mascotatica.game.Tumba
 import kotlinx.coroutines.flow.first
@@ -55,6 +56,13 @@ class Guardado(private val contexto: Context) {
             put("sinAvisosDesde", p.ajustes.sinAvisosDesde)
             put("sinAvisosHasta", p.ajustes.sinAvisosHasta)
             put("permisoPedido", p.ajustes.permisoPedido)
+            put("widgetEnNotas", p.ajustes.widgetEnNotas)
+            put("antojoAvisadoSlot", p.antojoAvisadoSlot)
+            put("antojosHoy", p.antojosHoy)
+            put("antojosDia", p.antojosDia)
+            put("notas", JSONArray().apply {
+                p.notas.forEach { put(JSONObject().put("id", it.id).put("texto", it.texto).put("hecha", it.hechaMs)) }
+            })
             put("ultimoAviso", p.ultimoAvisoMs)
             put("avisarMuerte", p.avisarMuerte)
             put("cementerio", JSONArray().apply {
@@ -77,6 +85,7 @@ class Guardado(private val contexto: Context) {
                     put("reaccionMs", m.reaccionMs)
                     put("muerta", m.muerta)
                     put("murio", m.murioMs)
+                    put("antojoCumplido", m.antojoCumplido)
                 })
             }
         }
@@ -105,6 +114,7 @@ class Guardado(private val contexto: Context) {
                     reaccionMs = m.getLong("reaccionMs"),
                     muerta = m.getBoolean("muerta"),
                     murioMs = m.getLong("murio"),
+                    antojoCumplido = m.optLong("antojoCumplido", -1L),
                 )
             }
             return Partida(
@@ -116,7 +126,17 @@ class Guardado(private val contexto: Context) {
                     sinAvisosDesde = o.optInt("sinAvisosDesde", 22),
                     sinAvisosHasta = o.optInt("sinAvisosHasta", 6),
                     permisoPedido = o.optBoolean("permisoPedido", false),
+                    widgetEnNotas = o.optBoolean("widgetEnNotas", false),
                 ),
+                notas = o.optJSONArray("notas")?.let { a ->
+                    (0 until a.length()).map {
+                        val n = a.getJSONObject(it)
+                        Nota(n.getLong("id"), n.getString("texto"), n.optLong("hecha", 0L))
+                    }
+                } ?: emptyList(),
+                antojoAvisadoSlot = o.optLong("antojoAvisadoSlot", -1L),
+                antojosHoy = o.optInt("antojosHoy", 0),
+                antojosDia = o.optLong("antojosDia", -1L),
                 ultimoAvisoMs = o.optLong("ultimoAviso", 0L),
                 avisarMuerte = o.optBoolean("avisarMuerte", false),
             )

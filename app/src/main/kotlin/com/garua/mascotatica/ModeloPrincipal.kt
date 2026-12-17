@@ -6,8 +6,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.garua.mascotatica.data.Guardado
 import com.garua.mascotatica.game.Barra
+import com.garua.mascotatica.game.DarOHacer
 import com.garua.mascotatica.game.EspecieId
 import com.garua.mascotatica.game.Juego
+import com.garua.mascotatica.game.Notas
 import com.garua.mascotatica.game.Partida
 import com.garua.mascotatica.game.ResultadoNombre
 import com.garua.mascotatica.widget.MascoticaWidget
@@ -19,6 +21,12 @@ class ModeloPrincipal(private val app: Application) : AndroidViewModel(app) {
     private val guardado = Guardado(app)
     private val _partida = MutableStateFlow<Partida?>(null)
     val partida: StateFlow<Partida?> = _partida
+
+    /** Pantalla a la que pidió ir el widget (notas, nota nueva o «Dar o hacer»). */
+    private val _destino = MutableStateFlow<Destino?>(null)
+    val destino: StateFlow<Destino?> = _destino
+    fun pedirDestino(d: Destino) { _destino.value = d }
+    fun destinoAtendido() { _destino.value = null }
 
     init {
         pasarElTiempo()
@@ -41,6 +49,9 @@ class ModeloPrincipal(private val app: Application) : AndroidViewModel(app) {
     fun cuidar(b: Barra) = cambiar { Juego.cuidar(it, b, ahora()) }
     fun dormir() = cambiar { Juego.dormir(it, ahora()) }
     fun otraMascota() = cambiar { Juego.otraMascota(it) }
+    fun darOHacer(texto: String) = cambiar { DarOHacer.aplicar(it, texto, ahora()) }
+    fun agregarNota(texto: String) = cambiar { Notas.agregar(Juego.avanzar(it, ahora()), texto) }
+    fun alternarNota(id: Long) = cambiar { Notas.alternar(Juego.avanzar(it, ahora()), id, ahora()) }
     fun muerteVista() = cambiar { Juego.muerteVista(Juego.avanzar(it, ahora())) }
     fun permisoPedido() = cambiar { Juego.permisoPedido(it) }
     fun guardarAjustes(desde: Int, hasta: Int) = cambiar { Juego.guardarAjustes(it, desde, hasta) }

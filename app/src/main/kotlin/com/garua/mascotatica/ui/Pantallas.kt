@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +49,7 @@ import com.garua.mascotatica.game.Especies
 import com.garua.mascotatica.game.Estado
 import com.garua.mascotatica.game.Juego
 import com.garua.mascotatica.game.Mascota
+import com.garua.mascotatica.game.Nota
 import com.garua.mascotatica.game.Partida
 import com.garua.mascotatica.game.Tumba
 import java.time.ZoneId
@@ -116,6 +118,8 @@ fun PantallaMascota(
     alDormir: () -> Unit,
     alEditarNombres: () -> Unit,
     alAbrirAjustes: () -> Unit,
+    alVerNotas: () -> Unit,
+    alDarOHacer: () -> Unit,
     alVerCementerio: () -> Unit,
     alElegirOtra: () -> Unit,
 ) {
@@ -144,6 +148,8 @@ fun PantallaMascota(
             )
             BotonChico("✏️", if (falta) s.acento else s.caja, onClick = alEditarNombres)
             Spacer(Modifier.width(8.dp))
+            BotonChico("📝", s.caja, onClick = alVerNotas)
+            Spacer(Modifier.width(8.dp))
             BotonChico("⚙️", s.caja, onClick = alAbrirAjustes)
             Spacer(Modifier.width(8.dp))
             BotonChico("🪦", s.caja, onClick = alVerCementerio)
@@ -163,6 +169,11 @@ fun PantallaMascota(
             fontStyle = FontStyle.Italic, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         )
+        val antojo = Juego.antojoPendiente(m, ahoraMs)
+        if (antojo != null) {
+            Spacer(Modifier.height(8.dp))
+            Text("Antojo: ${antojo.texto}", color = s.acento, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
         Spacer(Modifier.height(16.dp))
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(s.caja).padding(14.dp),
@@ -181,6 +192,7 @@ fun PantallaMascota(
             BotonCuidado(e.dormir.emoji, e.dormir.texto, null, null, resaltado = false, apagado = !puedeDormir) {
                 alDormir()
             }
+            BotonCuidado("🎁", "Dar o hacer", null, null, resaltado = false, apagado = false) { alDarOHacer() }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -392,4 +404,101 @@ private fun SelectorDeHora(titulo: String, hora: Int, alCambiar: (Int) -> Unit) 
         Text(textoDeHora(hora), fontWeight = FontWeight.Bold, modifier = Modifier.width(72.dp), textAlign = TextAlign.Center)
         TextButton(onClick = { alCambiar((hora + 1) % 24) }) { Text("+", fontSize = 22.sp) }
     }
+}
+
+// ---------------------------------------------------------------- Dar o hacer
+
+@Composable
+fun DialogoDarOHacer(alDar: (String) -> Unit, alCerrar: () -> Unit) {
+    var texto by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        title = { Text("Dar o hacer") },
+        text = {
+            OutlinedTextField(
+                value = texto, onValueChange = { texto = it.take(60) },
+                label = { Text("¿Qué le da o qué le pone a hacer?") },
+                placeholder = { Text("una pizza, bailar, un baño…") },
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { if (texto.isNotBlank()) { alDar(texto); alCerrar() } }) { Text("Dar") }
+        },
+        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
+    )
+}
+
+// ---------------------------------------------------------------- Notas
+
+@Composable
+fun PantallaNotas(
+    notas: List<Nota>,
+    especie: EspecieId?,
+    alAlternar: (Long) -> Unit,
+    alAgregar: () -> Unit,
+    alVolver: () -> Unit,
+) {
+    val s = LocalSelva.current
+    val colorMascota = especie?.let { Color(Especies.de(it).colorTema) } ?: s.acento
+    Column(Modifier.fillMaxSize().background(s.fondo).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = alVolver) { Text("← Mascota", color = s.acento, fontSize = 16.sp) }
+            Spacer(Modifier.weight(1f))
+            Button(
+                onClick = alAgregar,
+                colors = ButtonDefaults.buttonColors(containerColor = s.acento, contentColor = s.fondo),
+            ) { Text("+ Nota") }
+        }
+        Text("Pendientes", color = s.texto, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        if (notas.isEmpty()) {
+            Text("No hay nada pendiente. Toque «+ Nota» para agregar.", color = s.texto, fontSize = 16.sp)
+        }
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            notas.forEach { n ->
+                val hecha = n.hechaMs != 0L
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(s.caja)
+                        .clickable { alAlternar(n.id) }.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (hecha && especie != null) {
+                        DibujoMascota(especie, Estado.FELIZ, Modifier.size(32.dp))
+                    } else if (hecha) {
+                        Text("✅", fontSize = 24.sp)
+                    } else {
+                        Box(
+                            Modifier.size(28.dp).clip(CircleShape).background(colorMascota),
+                            contentAlignment = Alignment.Center,
+                        ) { Box(Modifier.size(20.dp).clip(CircleShape).background(s.caja)) }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        n.texto, color = s.texto, fontSize = 17.sp,
+                        textDecoration = if (hecha) TextDecoration.LineThrough else TextDecoration.None,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DialogoNota(alAgregar: (String) -> Unit, alCerrar: () -> Unit) {
+    var texto by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = alCerrar,
+        title = { Text("Nueva nota") },
+        text = {
+            OutlinedTextField(
+                value = texto, onValueChange = { texto = it.take(200) },
+                label = { Text("Pendiente") },
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { if (texto.isNotBlank()) { alAgregar(texto); alCerrar() } }) { Text("Agregar") }
+        },
+        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } },
+    )
 }
