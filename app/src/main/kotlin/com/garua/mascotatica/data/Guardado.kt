@@ -31,6 +31,22 @@ class Guardado(private val contexto: Context) {
         contexto.almacen.edit { it[LLAVE] = aJson(p).toString() }
     }
 
+    /**
+     * Lee, cambia y guarda todo en un solo turno, para que la app, el widget
+     * y la tarea periódica no se pisen entre sí.
+     */
+    suspend fun modificar(cambio: (Partida) -> Partida): Partida {
+        var resultado = Partida()
+        contexto.almacen.edit { pref ->
+            val actual = pref[LLAVE]?.let {
+                try { deJson(JSONObject(it)) } catch (e: Exception) { null }
+            } ?: Partida()
+            resultado = cambio(actual)
+            pref[LLAVE] = aJson(resultado).toString()
+        }
+        return resultado
+    }
+
     companion object {
         fun aJson(p: Partida): JSONObject = JSONObject().apply {
             put("dueno", p.dueno ?: JSONObject.NULL)

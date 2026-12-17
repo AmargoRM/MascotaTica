@@ -1,5 +1,6 @@
 package com.garua.mascotatica.art
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -8,6 +9,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -197,3 +203,17 @@ fun DibujoMascota(especie: EspecieId, estado: Estado, modifier: Modifier = Modif
 fun DibujoLapida(modifier: Modifier = Modifier) {
     Canvas(modifier) { dibujar(LAPIDA) }
 }
+
+private fun aBitmap(piezas: List<Pieza>, px: Int): Bitmap {
+    val imagen = ImageBitmap(px, px)
+    val lienzo = androidx.compose.ui.graphics.Canvas(imagen)
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, lienzo, Size(px.toFloat(), px.toFloat())) {
+        dibujar(piezas)
+    }
+    return imagen.asAndroidBitmap()
+}
+
+/** Para el widget, que no puede usar Canvas: el mismo dibujo convertido en imagen. */
+fun bitmapMascota(especie: EspecieId, estado: Estado, px: Int): Bitmap = aBitmap(piezasDe(especie, estado), px)
+
+fun bitmapLapida(px: Int): Bitmap = aBitmap(LAPIDA, px)

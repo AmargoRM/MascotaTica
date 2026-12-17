@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Modifier
 import com.garua.mascotatica.ui.DialogoNombres
 import com.garua.mascotatica.ui.LocalSelva
@@ -41,6 +42,13 @@ private fun Raiz(modelo: ModeloPrincipal) {
     var verCementerio by remember { mutableStateOf(false) }
     var editarNombres by remember { mutableStateOf(false) }
     var preguntado by remember { mutableStateOf(false) }
+
+    // Al volver a la app (por ejemplo desde el widget) se relee lo guardado.
+    LifecycleResumeEffect(Unit) {
+        ahora = System.currentTimeMillis()
+        modelo.pasarElTiempo()
+        onPauseOrDispose { }
+    }
 
     // Cada 15 segundos se recalcula el tiempo y se refresca la pantalla.
     LaunchedEffect(Unit) {
