@@ -24,6 +24,9 @@ jobs:
       - name: Pruebas de la lógica del juego
         run: ./gradlew :game:test
 
+      - name: Pruebas del widget (simulan tocar los botones)
+        run: ./gradlew :app:testDebugUnitTest
+
       - name: Preparar llave de firma (si existe en los secrets)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

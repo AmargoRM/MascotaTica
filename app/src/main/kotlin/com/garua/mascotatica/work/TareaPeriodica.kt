@@ -1,7 +1,6 @@
 package com.garua.mascotatica.work
 
 import android.content.Context
-import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -15,7 +14,7 @@ import com.garua.mascotatica.game.ContadorPasos
 import com.garua.mascotatica.game.Avisos
 import com.garua.mascotatica.game.Juego
 import com.garua.mascotatica.pasos.FuentePasos
-import com.garua.mascotatica.widget.MascoticaWidget
+import com.garua.mascotatica.widget.WidgetMascotica
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
@@ -35,7 +34,7 @@ class TareaPeriodica(contexto: Context, params: WorkerParameters) : CoroutineWor
             aviso?.let { Avisos.registrar(alDia, it, ahora) } ?: alDia
         }
         aviso?.let { Notificador.enviar(applicationContext, it) }
-        MascoticaWidget().updateAll(applicationContext)
+        WidgetMascotica.actualizar(applicationContext)
         return Result.success()
     }
 }

@@ -15,7 +15,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import android.widget.Toast
+import com.garua.mascotatica.widget.WidgetMascotica
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -76,6 +82,7 @@ private fun Raiz(modelo: ModeloPrincipal) {
     var preguntado by remember { mutableStateOf(false) }
     var verAjustes by remember { mutableStateOf(false) }
     var verSaltos by remember { mutableStateOf(false) }
+    var sinWidget by remember { mutableStateOf(false) }
 
     // Sacudir el teléfono cuenta como jugar (solo con la app abierta y sin estar en «Saltos»).
     val detectorSacudida = remember { DetectorSacudida() }
@@ -111,6 +118,7 @@ private fun Raiz(modelo: ModeloPrincipal) {
                 Destino.NOTAS -> verNotas = true
                 Destino.NOTA_NUEVA -> { verNotas = true; dialogoNota = true }
                 Destino.DAR -> if (partida?.mascota?.muerta == false) dialogoDar = true
+                Destino.SALTOS -> if (partida?.mascota?.muerta == false) verSaltos = true
             }
             modelo.destinoAtendido()
         }
@@ -136,6 +144,7 @@ private fun Raiz(modelo: ModeloPrincipal) {
         modelo.pasarElTiempo()
         modelo.leerPasos()
         modelo.buscarActualizacion()
+        sinWidget = !WidgetMascotica.hayWidgets(contexto)
         onPauseOrDispose { }
     }
 
@@ -195,6 +204,16 @@ private fun Raiz(modelo: ModeloPrincipal) {
             alVerCementerio = { verCementerio = true },
             alElegirOtra = { modelo.otraMascota() },
         )
+    }
+    if (sinWidget) {
+        Button(
+            onClick = {
+                if (!WidgetMascotica.pedirFijar(contexto)) {
+                    Toast.makeText(contexto, "Mantenga presionado el inicio, toque Widgets y busque Mascotica.", Toast.LENGTH_LONG).show()
+                }
+            },
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+        ) { Text("📌 Poner el widget en el inicio") }
     }
     BannerActualizacion(
         estado = actualizacion,

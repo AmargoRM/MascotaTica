@@ -59,6 +59,20 @@
                 android:resource="@xml/rutas_archivos" />
         </provider>
 
+        <!-- Ventanita emergente del widget (notas, nombres, dar o hacer, permisos de pasos) -->
+        <activity
+            android:name=".VentanaActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Mascotica.Ventana" />
+
+        <!-- Recibe los toques de los botones del widget -->
+        <receiver
+            android:name=".widget.AccionesWidget"
+            android:exported="false" />
+
         <receiver
             android:name=".widget.MascoticaWidgetReceiver"
             android:exported="true"

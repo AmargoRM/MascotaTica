@@ -1,7 +1,6 @@
 package com.garua.mascotatica
 
 import android.app.Application
-import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.garua.mascotatica.actualizacion.Actualizador
@@ -17,7 +16,7 @@ import com.garua.mascotatica.game.Notas
 import com.garua.mascotatica.game.Partida
 import com.garua.mascotatica.game.ResultadoNombre
 import com.garua.mascotatica.pasos.FuentePasos
-import com.garua.mascotatica.widget.MascoticaWidget
+import com.garua.mascotatica.widget.WidgetMascotica
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -102,7 +101,7 @@ class ModeloPrincipal(private val app: Application) : AndroidViewModel(app) {
     private fun cambiar(f: (Partida) -> Partida) {
         viewModelScope.launch {
             _partida.value = guardado.modificar(f)
-            MascoticaWidget().updateAll(app)
+            WidgetMascotica.actualizar(app)
         }
     }
 

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_fondo"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/zona_mascota"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_horizontal|center_vertical"
+            android:orientation="vertical">
+            <ImageView
+                android:id="@+id/imagen"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:scaleType="fitCenter" />
+            <TextView
+                android:id="@+id/nombre"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:maxWidth="78dp"
+                android:ellipsize="end"
+                android:textColor="@color/w_texto"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/estado"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="@color/w_texto"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/b_nombres"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/w_circulo"
+                    android:gravity="center"
+                    android:text="✏️"
+                    android:textSize="14sp" />
+                <TextView
+                    android:id="@+id/b_notas"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="4dp"
+                    android:background="@drawable/w_circulo"
+                    android:gravity="center"
+                    android:text="📝"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/sub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="@color/w_texto"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/frase"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:background="@drawable/w_burbuja"
+                android:maxLines="3"
+                android:ellipsize="end"
+                android:paddingStart="8dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="4dp"
+                android:textColor="@color/w_texto"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/cambio"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:maxLines="1"
+                android:textColor="@color/w_acento"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bloque_grande"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/pasos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="@color/w_texto"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/antojo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="@color/w_acento"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/actividades"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="@color/w_texto"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal">
+        <LinearLayout style="@style/Wcol">
+            <TextView android:id="@+id/b_hambre" style="@style/Wboton" />
+            <ImageView android:id="@+id/barra_hambre" style="@style/Wbarra" />
+        </LinearLayout>
+        <LinearLayout style="@style/Wcol">
+            <TextView android:id="@+id/b_felicidad" style="@style/Wboton" />
+            <ImageView android:id="@+id/barra_felicidad" style="@style/Wbarra" />
+        </LinearLayout>
+        <LinearLayout style="@style/Wcol">
+            <TextView android:id="@+id/b_limpieza" style="@style/Wboton" />
+            <ImageView android:id="@+id/barra_limpieza" style="@style/Wbarra" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/col_dormir" style="@style/Wcol">
+            <TextView android:id="@+id/b_dormir" style="@style/Wboton" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/col_dar" style="@style/Wcol">
+            <TextView android:id="@+id/b_dar" style="@style/Wboton" android:text="🎁" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/fila_actividades"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal">
+        <LinearLayout style="@style/Wcol"><TextView android:id="@+id/b_act1" style="@style/Wboton" /></LinearLayout>
+        <LinearLayout style="@style/Wcol"><TextView android:id="@+id/b_act2" style="@style/Wboton" /></LinearLayout>
+        <LinearLayout style="@style/Wcol"><TextView android:id="@+id/b_act3" style="@style/Wboton" /></LinearLayout>
+        <LinearLayout style="@style/Wcol"><TextView android:id="@+id/b_act4" style="@style/Wboton" /></LinearLayout>
+        <LinearLayout style="@style/Wcol"><TextView android:id="@+id/b_saltos" style="@style/Wboton" android:text="🦘" /></LinearLayout>
+        <LinearLayout style="@style/Wcol"><TextView android:id="@+id/b_pasos" style="@style/Wboton" android:text="👣" /></LinearLayout>
+    </LinearLayout>
+</LinearLayout>

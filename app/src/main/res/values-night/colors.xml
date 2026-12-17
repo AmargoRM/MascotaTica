@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_fondo">#14261A</color>
+    <color name="w_caja">#24402C</color>
+    <color name="w_apagado">#1D3324</color>
+    <color name="w_acento">#3F8F4F</color>
+    <color name="w_texto">#FFFFFF</color>
+    <color name="w_rojo">#FF6B60</color>
+    <color name="w_burbuja">#2E4D36</color>
+    <color name="w_hambre">#B7803F</color>
+    <color name="w_felicidad">#4FA85B</color>
+    <color name="w_limpieza">#4B9DB3</color>
+    <color name="w_barra_roja">#E0453B</color>
+</resources>

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.garua.mascotatica.game.ActividadesDia
 import com.garua.mascotatica.game.Ajustes
 import com.garua.mascotatica.game.DiaPasos
 import com.garua.mascotatica.game.EspecieId
@@ -74,6 +75,8 @@ class Guardado(private val contexto: Context) {
             put("antojosHoy", p.antojosHoy)
             put("antojosDia", p.antojosDia)
             put("ultimaSacudida", p.ultimaSacudidaMs)
+            put("actividades", JSONObject()
+                .put("dia", p.actividades.dia).put("cuenta", p.actividades.cuenta).put("total", p.actividades.total))
             put("notas", JSONArray().apply {
                 p.notas.forEach { put(JSONObject().put("id", it.id).put("texto", it.texto).put("hecha", it.hechaMs)) }
             })
@@ -100,6 +103,7 @@ class Guardado(private val contexto: Context) {
                     put("muerta", m.muerta)
                     put("murio", m.murioMs)
                     put("antojoCumplido", m.antojoCumplido)
+                    put("cambio", m.cambio ?: JSONObject.NULL)
                 })
             }
         }
@@ -129,6 +133,7 @@ class Guardado(private val contexto: Context) {
                     muerta = m.getBoolean("muerta"),
                     murioMs = m.getLong("murio"),
                     antojoCumplido = m.optLong("antojoCumplido", -1L),
+                    cambio = if (m.isNull("cambio")) null else m.optString("cambio"),
                 )
             }
             return Partida(
@@ -165,6 +170,9 @@ class Guardado(private val contexto: Context) {
                 antojosHoy = o.optInt("antojosHoy", 0),
                 antojosDia = o.optLong("antojosDia", -1L),
                 ultimaSacudidaMs = o.optLong("ultimaSacudida", 0L),
+                actividades = o.optJSONObject("actividades")?.let {
+                    ActividadesDia(it.optLong("dia", -1L), it.optInt("cuenta", 0), it.optInt("total", 0))
+                } ?: ActividadesDia(),
                 ultimoAvisoMs = o.optLong("ultimoAviso", 0L),
                 avisarMuerte = o.optBoolean("avisarMuerte", false),
             )

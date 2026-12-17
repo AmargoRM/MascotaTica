@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="icono_fondo">#C9DDB9</color>
+    <color name="w_fondo">#E4EFD9</color>
+    <color name="w_caja">#C9DDB9</color>
+    <color name="w_apagado">#D5E3C8</color>
+    <color name="w_acento">#2F6B3A</color>
+    <color name="w_texto">#1F3A22</color>
+    <color name="w_rojo">#B3261E</color>
+    <color name="w_burbuja">#FFFFFF</color>
+    <color name="w_hambre">#8A5A2B</color>
+    <color name="w_felicidad">#2F7D3A</color>
+    <color name="w_limpieza">#2C7487</color>
+    <color name="w_barra_roja">#B3261E</color>
 </resources>
