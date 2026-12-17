@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.garua.mascotatica.actualizacion.Actualizador
+import com.garua.mascotatica.actualizacion.EstadoActualizacion
 import com.garua.mascotatica.data.Guardado
 import com.garua.mascotatica.game.Barra
 import com.garua.mascotatica.game.ContadorPasos
@@ -24,6 +26,65 @@ class ModeloPrincipal(private val app: Application) : AndroidViewModel(app) {
     private val guardado = Guardado(app)
     private val _partida = MutableStateFlow<Partida?>(null)
     val partida: StateFlow<Partida?> = _partida
+
+    // ---- Actualización automática
+    private val _actualizacion = MutableStateFlow<EstadoActualizacion>(EstadoActualizacion.Nada)
+    val actualizacion: StateFlow<EstadoActualizacion> = _actualizacion
+    private var ultimaBusquedaMs = 0L
+
+    /** Pregunta a GitHub si hay versión nueva. Sola, como máximo una vez por hora; a mano, siempre. */
+    fun buscarActualizacion(aMano: Boolean = false) {
+        val actual = _actualizacion.value
+        if (actual is EstadoActualizacion.Buscando || actual is EstadoActualizacion.Descargando) return
+        if (!aMano && (actual is EstadoActualizacion.Disponible || actual is EstadoActualizacion.Lista)) return
+        if (!aMano && ahora() - ultimaBusquedaMs < 60 * 60_000L) return
+        ultimaBusquedaMs = ahora()
+        if (aMano) _actualizacion.value = EstadoActualizacion.Buscando
+        viewModelScope.launch {
+            _actualizacion.value = try {
+                Actualizador.buscar(app)?.let { EstadoActualizacion.Disponible(it) }
+                    ?: if (aMano) EstadoActualizacion.AlDia else EstadoActualizacion.Nada
+            } catch (e: Exception) {
+                if (aMano) EstadoActualizacion.Fallo("No se pudo revisar. ¿Hay internet?") else EstadoActualizacion.Nada
+            }
+        }
+    }
+
+    fun descargarActualizacion() {
+        val version = (_actualizacion.value as? EstadoActualizacion.Disponible)?.version ?: return
+        _actualizacion.value = EstadoActualizacion.Descargando(version, 0f)
+        viewModelScope.launch {
+            try {
+                val archivo = Actualizador.descargar(app, version) {
+                    _actualizacion.value = EstadoActualizacion.Descargando(version, it)
+                }
+                val falta = Actualizador.instalar(app, archivo)
+                _actualizacion.value = EstadoActualizacion.Lista(version, archivo, falta)
+            } catch (e: Exception) {
+                _actualizacionFallida = version
+                _actualizacion.value = EstadoActualizacion.Fallo("La descarga falló. Toque para reintentar.")
+            }
+        }
+    }
+
+    private var _actualizacionFallida: com.garua.mascotatica.actualizacion.VersionNueva? = null
+
+    /** Reintenta después de un fallo, o vuelve a abrir el instalador. */
+    fun reintentarActualizacion() {
+        when (val a = _actualizacion.value) {
+            is EstadoActualizacion.Lista -> {
+                val falta = Actualizador.instalar(app, a.archivo)
+                _actualizacion.value = a.copy(falta = falta)
+            }
+            is EstadoActualizacion.Fallo -> _actualizacionFallida?.let {
+                _actualizacion.value = EstadoActualizacion.Disponible(it)
+                descargarActualizacion()
+            }
+            else -> Unit
+        }
+    }
+
+    fun descartarActualizacion() { _actualizacion.value = EstadoActualizacion.Nada }
 
     /** Pantalla a la que pidió ir el widget (notas, nota nueva o «Dar o hacer»). */
     private val _destino = MutableStateFlow<Destino?>(null)

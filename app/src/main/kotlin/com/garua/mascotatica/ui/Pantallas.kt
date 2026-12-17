@@ -449,6 +449,9 @@ fun DialogoAjustes(
     desdeInicial: Int,
     hastaInicial: Int,
     metaInicial: Int,
+    versionTexto: String,
+    estadoActualizacion: String?,
+    alBuscarActualizacion: () -> Unit,
     alGuardar: (desde: Int, hasta: Int, meta: Int) -> Unit,
     alCerrar: () -> Unit,
 ) {
@@ -470,6 +473,9 @@ fun DialogoAjustes(
                 SelectorDeHora("Desde", desde) { desde = it }
                 SelectorDeHora("Hasta", hasta) { hasta = it }
                 if (desde == hasta) Text("Si las dos horas son iguales, avisa a toda hora.")
+                Text("Versión $versionTexto", fontWeight = FontWeight.Bold)
+                TextButton(onClick = alBuscarActualizacion) { Text("Buscar actualización") }
+                if (estadoActualizacion != null) Text(estadoActualizacion)
             }
         },
         confirmButton = { TextButton(onClick = { alGuardar(desde, hasta, meta); alCerrar() }) { Text("Guardar") } },

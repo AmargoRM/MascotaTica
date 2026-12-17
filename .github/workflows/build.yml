@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # para publicar la versión en «Releases»
 
 jobs:
   apk:
@@ -55,3 +55,17 @@ jobs:
           name: mascotatica-apk
           path: mascotatica.apk
           if-no-files-found: error
+
+      # La app busca aquí versiones nuevas. Solo se publica si el APK salió firmado con la llave fija:
+      # con otra llave, Android rechazaría la actualización.
+      - name: Publicar versión en Releases
+        if: env.FIRMADO == 'si' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="0.1.${{ github.run_number }}"
+          gh release create "v$VERSION" mascotatica.apk \
+            --target "${{ github.sha }}" \
+            --title "Mascotica $VERSION" \
+            --notes "Versión $VERSION" \
+            --latest

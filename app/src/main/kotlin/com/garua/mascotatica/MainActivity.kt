@@ -12,6 +12,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Modifier
 import com.garua.mascotatica.game.DetectorSacudida
+import com.garua.mascotatica.actualizacion.Actualizador
+import com.garua.mascotatica.actualizacion.EstadoActualizacion
+import com.garua.mascotatica.ui.BannerActualizacion
 import com.garua.mascotatica.ui.DialogoAjustes
 import com.garua.mascotatica.ui.EscucharAcelerometro
 import com.garua.mascotatica.ui.PantallaSaltos
@@ -130,6 +135,7 @@ private fun Raiz(modelo: ModeloPrincipal) {
         ahora = System.currentTimeMillis()
         modelo.pasarElTiempo()
         modelo.leerPasos()
+        modelo.buscarActualizacion()
         onPauseOrDispose { }
     }
 
@@ -161,6 +167,8 @@ private fun Raiz(modelo: ModeloPrincipal) {
     BackHandler(enabled = verSaltos) { verSaltos = false }
     BackHandler(enabled = !verSaltos && (verCementerio || verNotas)) { if (verCementerio) verCementerio = false else verNotas = false }
 
+    val actualizacion by modelo.actualizacion.collectAsState()
+    Box(Modifier.fillMaxSize().background(LocalSelva.current.fondo).safeDrawingPadding()) {
     when {
         verSaltos && mascotaViva != null -> PantallaSaltos(
             especie = mascotaViva.especie,
@@ -187,6 +195,14 @@ private fun Raiz(modelo: ModeloPrincipal) {
             alVerCementerio = { verCementerio = true },
             alElegirOtra = { modelo.otraMascota() },
         )
+    }
+    BannerActualizacion(
+        estado = actualizacion,
+        alDescargar = { modelo.descargarActualizacion() },
+        alReintentar = { modelo.reintentarActualizacion() },
+        alCerrar = { modelo.descartarActualizacion() },
+        modifier = Modifier.align(Alignment.TopCenter),
+    )
     }
 
     if (editarNombres && mascotaViva != null) {
@@ -218,6 +234,15 @@ private fun Raiz(modelo: ModeloPrincipal) {
             desdeInicial = p.ajustes.sinAvisosDesde,
             hastaInicial = p.ajustes.sinAvisosHasta,
             metaInicial = p.ajustes.metaPasos,
+            versionTexto = Actualizador.nombreInstalado(contexto),
+            estadoActualizacion = when (val a = actualizacion) {
+                is EstadoActualizacion.Buscando -> "Buscando…"
+                is EstadoActualizacion.AlDia -> "Ya tiene la última versión."
+                is EstadoActualizacion.Disponible -> "Hay una versión nueva (${a.version.nombre}). Cierre esto y toque «Descargar e instalar»."
+                is EstadoActualizacion.Fallo -> a.mensaje
+                else -> null
+            },
+            alBuscarActualizacion = { modelo.buscarActualizacion(aMano = true) },
             alGuardar = { d, h, m -> modelo.guardarAjustes(d, h, m) },
             alCerrar = { verAjustes = false },
         )
