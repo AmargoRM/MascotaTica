@@ -25,12 +25,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Prueba el widget "como si lo tocaran": se dibuja, se toca un botón, se ejecuta lo que el botón
  * manda y se comprueba que cambió la partida y que el widget se repintó.
  */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class)
 class WidgetTest {
     private lateinit var app: Application
