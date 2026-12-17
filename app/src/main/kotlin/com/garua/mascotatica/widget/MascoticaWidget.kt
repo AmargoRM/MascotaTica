@@ -1,6 +1,7 @@
 package com.garua.mascotatica.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
@@ -10,6 +11,7 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.actionParametersOf
@@ -108,7 +110,7 @@ private fun Raiz(partida: Partida, ahora: Long) {
     val mediano = tam.width >= 200.dp
     Box(
         GlanceModifier.fillMaxSize().background(FONDO).cornerRadius(18.dp).padding(8.dp)
-            .clickable(actionStartActivity(MainActivity::class.java)),
+            .clickable(abrirApp()),
     ) {
         val m = partida.mascota
         when {
@@ -120,6 +122,10 @@ private fun Raiz(partida: Partida, ahora: Long) {
         }
     }
 }
+
+@Composable
+private fun abrirApp(): Action =
+    actionStartActivity(Intent(LocalContext.current, MainActivity::class.java))
 
 private enum class Tamano { PEQUENO, MEDIANO, GRANDE }
 
@@ -228,7 +234,7 @@ private fun Viva(partida: Partida, ahora: Long, tamano: Tamano) {
                     )
                     Box(
                         GlanceModifier.size(26.dp).cornerRadius(13.dp).background(if (falta) ACENTO else CAJA)
-                            .clickable(actionStartActivity(MainActivity::class.java)),
+                            .clickable(abrirApp()),
                         contentAlignment = Alignment.Center,
                     ) { Text("✏️", style = estilo(12f)) }
                 }
