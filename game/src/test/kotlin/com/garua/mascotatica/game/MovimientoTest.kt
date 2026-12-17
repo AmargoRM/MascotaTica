@@ -22,9 +22,11 @@ class MovimientoTest {
     @Test fun pausaDeUnMinutoEntreSacudidas() {
         var p = Movimiento.sacudir(partida(), t0)
         p = Movimiento.sacudir(p, t0 + 30_000)
-        assertEquals(60.0, p.mascota!!.felicidad, 1e-9)
+        // No sube: solo bajó un poquito por el paso de 30 segundos.
+        assertEquals(60.0, p.mascota!!.felicidad, 0.2)
+        assertTrue(p.mascota!!.felicidad < 60.0)
         p = Movimiento.sacudir(p, t0 + 60_000)
-        assertTrue(p.mascota!!.felicidad > 60.0)
+        assertTrue(p.mascota!!.felicidad > 65.0)
     }
 
     @Test fun sacudirSinMascotaNoHaceNada() {
